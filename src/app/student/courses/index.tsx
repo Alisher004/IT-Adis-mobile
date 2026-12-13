@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "expo-router";
 import {
   ActivityIndicator,
+  Pressable,
   StyleSheet,
   Text,
   useColorScheme,
@@ -81,6 +83,19 @@ export default function StudentCoursesScreen() {
                   ]}
                 />
               </View>
+              <Link
+                href={
+                  {
+                    pathname: "/student/courses/[courseId]",
+                    params: { courseId: enrollment.course_id },
+                  } as never
+                }
+                asChild
+              >
+                <Pressable style={styles.button}>
+                  <Text style={styles.buttonText}>Сабактарды ачуу</Text>
+                </Pressable>
+              </Link>
             </AppCard>
           ))
         )}
@@ -102,4 +117,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   fill: { height: 8, backgroundColor: "#2563EB" },
+  button: {
+    height: 44,
+    marginTop: 12,
+    borderRadius: 10,
+    backgroundColor: "#2563EB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonText: { color: "#FFFFFF", fontWeight: "800" },
 });

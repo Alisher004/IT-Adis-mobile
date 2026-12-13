@@ -14,6 +14,14 @@ module.exports = ({ config }) => ({
   ],
   extra: {
     ...(config.extra ?? {}),
+    ...(process.env.EXPO_PUBLIC_PROJECT_ID?.trim()
+      ? {
+          eas: {
+            ...(config.extra?.eas ?? {}),
+            projectId: process.env.EXPO_PUBLIC_PROJECT_ID.trim(),
+          },
+        }
+      : {}),
     appEnvironment: process.env.EXPO_PUBLIC_APP_ENV ?? "development",
   },
 });

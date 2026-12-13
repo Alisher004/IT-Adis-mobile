@@ -9,9 +9,11 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RoleGuard } from "@/components/layout/RoleGuard";
+import { useAuth } from "@/features/authentication/AuthProvider";
 import { CourseBarChart } from "@/features/analytics/components/CourseBarChart";
 import { MetricCard } from "@/features/analytics/components/MetricCard";
 import { PaymentDonut } from "@/features/analytics/components/PaymentDonut";
@@ -28,6 +30,7 @@ import type {
 const MONTH_OPTIONS = [3, 6, 12] as const;
 
 export default function AdminDashboard() {
+  const { signOut } = useAuth();
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const { width } = useWindowDimensions();
@@ -114,6 +117,16 @@ export default function AdminDashboard() {
             >
               <Text style={{ color: colors.text, fontWeight: "700" }}>
                 Жаңыртуу
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.refresh, { borderColor: colors.border }]}
+              onPress={() => {
+                void signOut().then(() => router.replace("/auth/login"));
+              }}
+            >
+              <Text style={{ color: colors.text, fontWeight: "700" }}>
+                Чыгуу
               </Text>
             </Pressable>
           </View>

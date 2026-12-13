@@ -2,7 +2,10 @@
   "expo": {
     "name": "IT-ADIS",
     "slug": "IT-ADIS",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,6 +41,18 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "appEnvironment": "development",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "0fa89574-0eaf-4beb-be63-8e5abe3443f7"
+      }
+    },
+    "owner": "anaralievaktan"
   }
 }

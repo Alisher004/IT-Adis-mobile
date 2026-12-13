@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as DocumentPicker from "expo-document-picker";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +15,7 @@ import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import {
+  type AssignmentAttachment,
   getStudentAssignments,
   submitAssignment,
 } from "@/features/courses/services/course.service";
@@ -32,6 +34,10 @@ export default function StudentAssignmentsScreen() {
   const isDark = useColorScheme() === "dark";
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [attachments, setAttachments] = useState<
+    Record<string, AssignmentAttachment>
+  >({});
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,8 +61,14 @@ export default function StudentAssignmentsScreen() {
   async function submit(id: string) {
     if (!profile?.id) return;
     setError(null);
+    setSubmittingId(id);
     try {
-      await submitAssignment(id, profile.id, answers[id] ?? "");
+      await submitAssignment(
+        id,
+        profile.id,
+        answers[id] ?? "",
+        attachments[id],
+      );
       setAssignments((current) =>
         current.filter((assignment) => assignment.id !== id),
       );
@@ -65,6 +77,41 @@ export default function StudentAssignmentsScreen() {
         submitError instanceof Error
           ? submitError.message
           : "Жооп жиберилбей калды",
+      );
+    } finally {
+      setSubmittingId(null);
+    }
+  }
+
+  async function chooseAttachment(assignmentId: string) {
+    setError(null);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["application/pdf", "image/*"],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled) return;
+
+      const file = result.assets[0];
+      if (file.size && file.size > 25 * 1024 * 1024) {
+        setError("Файл 25 МБдан кичине болушу керек.");
+        return;
+      }
+      setAttachments((current) => ({
+        ...current,
+        [assignmentId]: {
+          uri: file.uri,
+          name: file.name,
+          mimeType: file.mimeType,
+          size: file.size,
+        },
+      }));
+    } catch (pickerError) {
+      setError(
+        pickerError instanceof Error
+          ? pickerError.message
+          : "Файл тандалбай калды.",
       );
     }
   }
@@ -130,10 +177,28 @@ export default function StudentAssignmentsScreen() {
                 ]}
               />
               <Pressable
-                style={styles.button}
-                onPress={() => void submit(assignment.id)}
+                style={styles.attachmentButton}
+                onPress={() => void chooseAttachment(assignment.id)}
+                disabled={submittingId === assignment.id}
               >
-                <Text style={styles.buttonText}>Жоопту жиберүү</Text>
+                <Text style={styles.attachmentText}>
+                  {attachments[assignment.id]?.name ??
+                    "Файл тиркөө (PDF же сүрөт)"}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.button,
+                  submittingId === assignment.id && styles.disabled,
+                ]}
+                onPress={() => void submit(assignment.id)}
+                disabled={submittingId === assignment.id}
+              >
+                <Text style={styles.buttonText}>
+                  {submittingId === assignment.id
+                    ? "Жөнөтүлүүдө..."
+                    : "Жоопту жиберүү"}
+                </Text>
               </Pressable>
             </AppCard>
           ))
@@ -165,5 +230,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: { color: "#FFFFFF", fontWeight: "800" },
+  attachmentButton: {
+    minHeight: 44,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#2563EB",
+    borderRadius: 10,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  attachmentText: { color: "#2563EB", fontWeight: "700" },
+  disabled: { opacity: 0.6 },
   error: { color: "#DC2626" },
 });

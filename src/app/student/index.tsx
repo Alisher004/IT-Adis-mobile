@@ -6,6 +6,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { router } from "expo-router";
 
 import { AppCard } from "@/components/layout/AppCard";
 import { AppScreen } from "@/components/layout/AppScreen";
@@ -16,7 +17,7 @@ import type { Enrollment } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 
 export default function StudentDashboard() {
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
   const isDark = useColorScheme() === "dark";
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,6 +56,10 @@ export default function StudentDashboard() {
         <DashboardHeader
           title={`Кош келдиңиз, ${name}`}
           subtitle="Студент кабинети"
+          actionLabel="Чыгуу"
+          onAction={() => {
+            void signOut().then(() => router.replace("/auth/login"));
+          }}
         />
 
         {loading ? (

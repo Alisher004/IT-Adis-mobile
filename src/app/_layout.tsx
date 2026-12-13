@@ -5,6 +5,7 @@ import { useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider } from "@/features/authentication/AuthProvider";
+import "@/features/notifications/notification-handler";
 import { installGlobalErrorHandlers } from "@/lib/logger";
 
 SplashScreen.preventAutoHideAsync();

@@ -6,6 +6,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { router } from "expo-router";
 
 import { AppCard } from "@/components/layout/AppCard";
 import { AppScreen } from "@/components/layout/AppScreen";
@@ -18,7 +19,7 @@ import {
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 
 export default function TeacherDashboard() {
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
   const isDark = useColorScheme() === "dark";
   const [courseCount, setCourseCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -58,6 +59,10 @@ export default function TeacherDashboard() {
         <DashboardHeader
           title={`Кош келдиңиз, ${name}`}
           subtitle="Мугалим кабинети"
+          actionLabel="Чыгуу"
+          onAction={() => {
+            void signOut().then(() => router.replace("/auth/login"));
+          }}
         />
         {loading ? (
           <View style={styles.loading}>

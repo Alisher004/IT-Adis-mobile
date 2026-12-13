@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import * as Linking from "expo-linking";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +15,7 @@ import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import {
+  getAssignmentAttachmentUrl,
   getTeacherSubmissions,
   reviewSubmission,
 } from "@/features/courses/services/course.service";
@@ -69,6 +71,18 @@ export default function TeacherSubmissionsScreen() {
     }
   }
 
+  async function openAttachment(id: string, path: string) {
+    try {
+      const url = await getAssignmentAttachmentUrl(path);
+      await Linking.openURL(url);
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        [id]: error instanceof Error ? error.message : "Файл ачылбай калды",
+      }));
+    }
+  }
+
   return (
     <RoleGuard allowedRoles={["teacher"]}>
       <AppScreen>
@@ -107,6 +121,16 @@ export default function TeacherSubmissionsScreen() {
               >
                 {submission.answer_text || "Текст жооп жок"}
               </Text>
+              {submission.file_url ? (
+                <Pressable
+                  style={styles.attachmentButton}
+                  onPress={() =>
+                    void openAttachment(submission.id, submission.file_url!)
+                  }
+                >
+                  <Text style={styles.buttonText}>Тиркелген файлды ачуу</Text>
+                </Pressable>
+              ) : null}
               <Text
                 style={[
                   styles.status,
@@ -172,5 +196,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: { color: "#FFFFFF", fontWeight: "800" },
+  attachmentButton: {
+    height: 42,
+    marginTop: 10,
+    borderRadius: 10,
+    backgroundColor: "#475569",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   error: { color: "#DC2626", marginTop: 8 },
 });

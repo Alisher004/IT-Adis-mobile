@@ -13,6 +13,8 @@ import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
+import { PushNotificationsSetup } from "@/features/notifications/components/PushNotificationsSetup";
+import { useNotificationsRealtime } from "@/features/notifications/hooks/useNotificationsRealtime";
 import {
   getNotifications,
   markNotificationRead,
@@ -30,6 +32,7 @@ export default function TeacherNotificationsScreen() {
   const isDark = useColorScheme() === "dark";
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!profile?.id) {
@@ -39,14 +42,27 @@ export default function TeacherNotificationsScreen() {
     setLoading(true);
     try {
       setItems((await getNotifications(profile.id)) as NotificationItem[]);
+      setError(null);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Билдирүүлөр жүктөлбөй калды.",
+      );
     } finally {
       setLoading(false);
     }
-  }, [profile?.id]);
+  }, [profile]);
 
   useEffect(() => {
     Promise.resolve().then(load);
   }, [load]);
+
+  const refreshFromRealtime = useCallback(() => {
+    void load();
+  }, [load]);
+
+  useNotificationsRealtime(profile?.id, refreshFromRealtime);
 
   async function readItem(id: string) {
     await markNotificationRead(id);
@@ -64,6 +80,12 @@ export default function TeacherNotificationsScreen() {
           title="Билдирүүлөр"
           subtitle="Тапшырмалар жана баа кабарлары"
         />
+        {profile?.id ? (
+          <AppCard>
+            <PushNotificationsSetup userId={profile.id} />
+          </AppCard>
+        ) : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator size="large" color="#2563EB" />
@@ -118,4 +140,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: "900" },
   body: { marginTop: 6, lineHeight: 20 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#2563EB" },
+  error: { color: "#DC2626" },
 });

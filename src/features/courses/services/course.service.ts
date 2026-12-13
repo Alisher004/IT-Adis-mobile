@@ -1,5 +1,17 @@
 import type { Course, Enrollment } from "@/features/courses/types/course.types";
+import { File } from "expo-file-system";
+
 import { supabase } from "@/lib/supabase";
+import { storageService } from "@/lib/supabase-storage-service";
+
+export interface AssignmentAttachment {
+  uri: string;
+  name: string;
+  mimeType?: string | null;
+  size?: number | null;
+}
+
+const MAX_ASSIGNMENT_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
 export async function getPublishedCourses(): Promise<Course[]> {
   const { data, error } = await supabase
@@ -67,7 +79,9 @@ export async function getCourseEnrollments(
 ): Promise<Enrollment[]> {
   const { data, error } = await supabase
     .from("enrollments")
-    .select("*, profiles:student_id(id,first_name,last_name,email,is_active)")
+    .select(
+      "*, profiles!enrollments_student_id_fkey(id,first_name,last_name,email,is_active)",
+    )
     .eq("course_id", courseId)
     .order("enrolled_at", { ascending: false });
 
@@ -118,14 +132,28 @@ export async function reviewSubmission(
 
     if (assignmentError) throw assignmentError;
 
-    const { error: gradeError } = await supabase.from("grades").insert({
+    const gradeValues = {
       student_id: submission.student_id,
       course_id: assignment.course_id,
       assignment_id: submission.assignment_id,
       score: Math.max(0, Math.min(grade, Number(assignment.max_score))),
       max_score: assignment.max_score,
       comment: comment ?? null,
-    });
+    };
+
+    const { data: existingGrade, error: existingGradeError } = await supabase
+      .from("grades")
+      .select("id")
+      .eq("assignment_id", submission.assignment_id)
+      .eq("student_id", submission.student_id)
+      .maybeSingle();
+
+    if (existingGradeError) throw existingGradeError;
+
+    const gradeQuery = existingGrade
+      ? supabase.from("grades").update(gradeValues).eq("id", existingGrade.id)
+      : supabase.from("grades").insert(gradeValues);
+    const { error: gradeError } = await gradeQuery;
 
     if (gradeError) throw gradeError;
   }
@@ -195,17 +223,73 @@ export async function submitAssignment(
   assignmentId: string,
   studentId: string,
   answerText: string,
+  attachment?: AssignmentAttachment,
 ) {
+  const { data: previous, error: previousError } = await supabase
+    .from("assignment_submissions")
+    .select("file_url")
+    .eq("assignment_id", assignmentId)
+    .eq("student_id", studentId)
+    .maybeSingle();
+
+  if (previousError) throw previousError;
+
+  let uploadedPath: string | null = null;
+  if (attachment) {
+    const file = new File(attachment.uri);
+    const size = attachment.size ?? file.size;
+    if (size > MAX_ASSIGNMENT_ATTACHMENT_SIZE) {
+      throw new Error("Файл 25 МБдан кичине болушу керек.");
+    }
+
+    const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const uniqueName = `${Date.now().toString(36)}-${safeName}`;
+    const path = `${studentId}/${assignmentId}/${uniqueName}`;
+    const { data: upload, error: uploadError } = await storageService.upload(
+      "assignment-submissions",
+      path,
+      await file.arrayBuffer(),
+      {
+        contentType: attachment.mimeType || "application/octet-stream",
+        upsert: false,
+      },
+    );
+
+    if (uploadError) throw uploadError;
+    uploadedPath = upload.path;
+  }
+
   const { error } = await supabase.from("assignment_submissions").upsert(
     {
       assignment_id: assignmentId,
       student_id: studentId,
       answer_text: answerText,
+      file_url: uploadedPath,
       status: "submitted",
       submitted_at: new Date().toISOString(),
     },
     { onConflict: "assignment_id,student_id" },
   );
 
+  if (error) {
+    if (uploadedPath) {
+      await storageService.remove("assignment-submissions", [uploadedPath]);
+    }
+    throw error;
+  }
+
+  if (previous?.file_url && previous.file_url !== uploadedPath) {
+    await storageService.remove("assignment-submissions", [previous.file_url]);
+  }
+}
+
+export async function getAssignmentAttachmentUrl(path: string) {
+  const { data, error } = await storageService.createSignedUrl(
+    "assignment-submissions",
+    path,
+    5 * 60,
+  );
+
   if (error) throw error;
+  return data.signedUrl;
 }

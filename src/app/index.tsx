@@ -51,10 +51,10 @@ export default function HomeScreen() {
             </Link>
             <Link href="/auth/login" asChild>
               <Pressable
-                style={[
+                style={StyleSheet.flatten([
                   styles.secondaryButton,
                   { borderColor: isDark ? "#334155" : "#CBD5E1" },
-                ]}
+                ])}
               >
                 <Text
                   style={[
