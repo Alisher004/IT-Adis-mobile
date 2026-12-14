@@ -13,12 +13,12 @@ export interface AssignmentAttachment {
 
 const MAX_ASSIGNMENT_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
-export async function getPublishedCourses(): Promise<Course[]> {
-  const { data, error } = await supabase
-    .from("courses")
-    .select("*")
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
+export async function getPublishedCourses(filters: { search?: string; category?: string; maxPrice?: number } = {}): Promise<Course[]> {
+  let query = supabase.from("courses").select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url)").eq("status", "active").order("created_at", { ascending: false });
+  if (filters.category) query = query.eq("category", filters.category);
+  if (filters.maxPrice !== undefined) query = query.lte("price", filters.maxPrice);
+  if (filters.search?.trim()) query = query.ilike("title", `%${filters.search.trim()}%`);
+  const { data, error } = await query;
 
   if (error) throw error;
   return (data ?? []) as Course[];
@@ -27,12 +27,38 @@ export async function getPublishedCourses(): Promise<Course[]> {
 export async function getCourseById(courseId: string): Promise<Course | null> {
   const { data, error } = await supabase
     .from("courses")
-    .select("*")
+    .select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url), lessons(id,course_id,module_id,title,description,duration_minutes,sort_order,is_free)")
     .eq("id", courseId)
+    .eq("status", "active")
     .maybeSingle();
 
   if (error) throw error;
   return data as Course | null;
+}
+
+export async function getCourseCategories(): Promise<string[]> {
+  const { data, error } = await supabase.from("courses").select("category").eq("status", "active").not("category", "is", null).order("category");
+  if (error) throw error;
+  return [...new Set((data ?? []).map((row) => row.category).filter((category): category is string => Boolean(category)))];
+}
+
+export async function getAdminCourses(): Promise<Course[]> {
+  const { data, error } = await supabase.from("courses").select("*,teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url)").order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Course[];
+}
+
+export async function getTeachers() {
+  const { data, error } = await supabase.from("profiles").select("id,first_name,last_name,email").eq("role", "teacher").eq("is_active", true).order("first_name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function saveCourse(course: Partial<Course> & Pick<Course, "title" | "slug" | "price">) {
+  const { id, ...values } = course;
+  const query = id ? supabase.from("courses").update(values).eq("id", id) : supabase.from("courses").insert(values);
+  const { error } = await query;
+  if (error) throw error;
 }
 
 export async function getMyEnrollments(

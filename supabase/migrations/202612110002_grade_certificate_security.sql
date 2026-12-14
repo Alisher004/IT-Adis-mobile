@@ -53,6 +53,7 @@ begin
 end;
 $$;
 
+drop trigger if exists protect_grades on public.grades;
 create trigger protect_grades
 before insert or update on public.grades
 for each row execute function public.protect_grade_changes();
@@ -81,11 +82,13 @@ begin
 end;
 $$;
 
+drop trigger if exists protect_certificates on public.certificates;
 create trigger protect_certificates
 before insert or update on public.certificates
 for each row execute function public.protect_certificate_changes();
 
 -- Grade read/write policies.
+drop policy if exists "grade_student_select" on public.grades;
 create policy "grade_student_select"
 on public.grades for select
 using (
@@ -94,33 +97,40 @@ using (
   or public.is_admin()
 );
 
+drop policy if exists "grade_teacher_admin_insert" on public.grades;
 create policy "grade_teacher_admin_insert"
 on public.grades for insert
 with check (public.is_teacher() or public.is_admin());
 
+drop policy if exists "grade_teacher_admin_update" on public.grades;
 create policy "grade_teacher_admin_update"
 on public.grades for update
 using (public.is_teacher() or public.is_admin())
 with check (public.is_teacher() or public.is_admin());
 
+drop policy if exists "grade_admin_delete" on public.grades;
 create policy "grade_admin_delete"
 on public.grades for delete
 using (public.is_admin());
 
 -- Certificate policies: only the student owner and administrators can read.
+drop policy if exists "certificate_owner_or_admin_select" on public.certificates;
 create policy "certificate_owner_or_admin_select"
 on public.certificates for select
 using (auth.uid() = student_id or public.is_admin());
 
+drop policy if exists "certificate_admin_insert" on public.certificates;
 create policy "certificate_admin_insert"
 on public.certificates for insert
 with check (public.is_admin());
 
+drop policy if exists "certificate_admin_update" on public.certificates;
 create policy "certificate_admin_update"
 on public.certificates for update
 using (public.is_admin())
 with check (public.is_admin());
 
+drop policy if exists "certificate_admin_delete" on public.certificates;
 create policy "certificate_admin_delete"
 on public.certificates for delete
 using (public.is_admin());
