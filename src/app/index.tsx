@@ -1,98 +1,235 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link } from "expo-router";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { AppCard } from "@/components/layout/AppCard";
+import { AppScreen } from "@/components/layout/AppScreen";
 
 export default function HomeScreen() {
+  const isDark = useColorScheme() === "dark";
+  const { width } = useWindowDimensions();
+  const compact = width < 720;
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <AppScreen>
+      <View style={[styles.hero, compact && styles.heroCompact]}>
+        <View style={styles.heroCopy}>
+          <Text style={[styles.eyebrow, { color: "#2563EB" }]}>
+            IT-ADIS LEARNING CENTER
+          </Text>
+          <Text
+            style={[
+              styles.heroTitle,
+              { color: isDark ? "#F8FAFC" : "#0F172A" },
+            ]}
+          >
+            Аймактык IT билим, реалдуу өнүгүү.
+          </Text>
+          <Text
+            style={[styles.heroText, { color: isDark ? "#94A3B8" : "#64748B" }]}
+          >
+            Курстар, мугалимдер, тапшырмалар жана окуу прогресси — бир мобилдик
+            жана веб платформада.
+          </Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+          <View style={styles.actions}>
+            <Link href={"/courses" as never} asChild>
+              <Pressable style={styles.primaryButton}>
+                <Text style={styles.primaryText}>Курстарды көрүү</Text>
+              </Pressable>
+            </Link>
+            <Link href="/auth/register" asChild>
+              <Pressable style={styles.primaryButton}>
+                <Text style={styles.primaryText}>Катталуу</Text>
+              </Pressable>
+            </Link>
+            <Link href="/auth/login" asChild>
+              <Pressable
+                style={StyleSheet.flatten([
+                  styles.secondaryButton,
+                  { borderColor: isDark ? "#334155" : "#CBD5E1" },
+                ])}
+              >
+                <Text
+                  style={[
+                    styles.secondaryText,
+                    { color: isDark ? "#F8FAFC" : "#2563EB" },
+                  ]}
+                >
+                  Кирүү
+                </Text>
+              </Pressable>
+            </Link>
+            <Link href={"/news" as never} asChild>
+              <Pressable style={styles.secondaryButton}>
+                <Text
+                  style={[
+                    styles.secondaryText,
+                    { color: isDark ? "#F8FAFC" : "#2563EB" },
+                  ]}
+                >
+                  Жаңылыктар
+                </Text>
+              </Pressable>
+            </Link>
+          </View>
+        </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <View
+          style={[
+            styles.heroPanel,
+            { backgroundColor: isDark ? "#1E293B" : "#DBEAFE" },
+          ]}
+        >
+          <Text
+            style={[
+              styles.panelLabel,
+              { color: isDark ? "#93C5FD" : "#1D4ED8" },
+            ]}
+          >
+            Бүгүнкү окуу
+          </Text>
+          <Text
+            style={[
+              styles.panelTitle,
+              { color: isDark ? "#F8FAFC" : "#1E3A8A" },
+            ]}
+          >
+            Курс программасы жана прогресс
+          </Text>
+        </View>
+      </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.sectionHeader}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: isDark ? "#F8FAFC" : "#0F172A" },
+          ]}
+        >
+          IT-Adis платформасы
+        </Text>
+        <Text
+          style={[
+            styles.sectionSubtitle,
+            { color: isDark ? "#94A3B8" : "#64748B" },
+          ]}
+        >
+          Ар бир рол үчүн атайын кабинет
+        </Text>
+      </View>
+
+      <View style={styles.featureGrid}>
+        <AppCard>
+          <Text
+            style={[
+              styles.featureTitle,
+              { color: isDark ? "#F8FAFC" : "#0F172A" },
+            ]}
+          >
+            Студент
+          </Text>
+          <Text
+            style={[
+              styles.featureText,
+              { color: isDark ? "#94A3B8" : "#64748B" },
+            ]}
+          >
+            Курстар, сабактар, тапшырмалар жана баалар.
+          </Text>
+        </AppCard>
+        <AppCard>
+          <Text
+            style={[
+              styles.featureTitle,
+              { color: isDark ? "#F8FAFC" : "#0F172A" },
+            ]}
+          >
+            Мугалим
+          </Text>
+          <Text
+            style={[
+              styles.featureText,
+              { color: isDark ? "#94A3B8" : "#64748B" },
+            ]}
+          >
+            Студенттер, сабактар, текшерүү жана баа.
+          </Text>
+        </AppCard>
+        <AppCard>
+          <Text
+            style={[
+              styles.featureTitle,
+              { color: isDark ? "#F8FAFC" : "#0F172A" },
+            ]}
+          >
+            Админ
+          </Text>
+          <Text
+            style={[
+              styles.featureText,
+              { color: isDark ? "#94A3B8" : "#64748B" },
+            ]}
+          >
+            Колдонуучулар, курстар, төлөмдөр жана аналитика.
+          </Text>
+        </AppCard>
+      </View>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+  hero: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 16,
+    minHeight: 280,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  heroCompact: { flexDirection: "column" },
+  heroCopy: { flex: 1.25, justifyContent: "center", gap: 12 },
+  eyebrow: { fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
+  heroTitle: { maxWidth: 620, fontSize: 42, lineHeight: 48, fontWeight: "900" },
+  heroText: { maxWidth: 600, fontSize: 16, lineHeight: 24 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
+  primaryButton: {
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: "#2563EB",
+    paddingHorizontal: 22,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  primaryText: { color: "#FFFFFF", fontWeight: "800" },
+  secondaryButton: {
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 22,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  title: {
-    textAlign: 'center',
+  secondaryText: { fontWeight: "800" },
+  heroPanel: {
+    flex: 0.75,
+    minHeight: 220,
+    borderRadius: 20,
+    padding: 24,
+    justifyContent: "flex-end",
+    gap: 8,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  panelLabel: { fontSize: 12, fontWeight: "800" },
+  panelTitle: { fontSize: 22, lineHeight: 28, fontWeight: "900" },
+  sectionHeader: { gap: 4, marginTop: 8 },
+  sectionTitle: { fontSize: 22, fontWeight: "900" },
+  sectionSubtitle: { fontSize: 14 },
+  featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  featureTitle: { fontSize: 17, fontWeight: "900" },
+  featureText: { marginTop: 8, color: "#64748B", lineHeight: 21 },
 });
