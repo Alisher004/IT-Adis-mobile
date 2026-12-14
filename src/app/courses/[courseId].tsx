@@ -105,6 +105,10 @@ export default function CourseDetailScreen() {
           />
 
           <AppCard>
+            {course.teacher ? <View style={styles.teacherBox}>
+              <Text style={[styles.metaLabel, { color: isDark ? "#94A3B8" : "#64748B" }]}>Мугалим</Text>
+              <Text style={[styles.metaValue, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>{course.teacher.first_name} {course.teacher.last_name}</Text>
+            </View> : null}
             <Text
               style={[
                 styles.description,
@@ -171,6 +175,13 @@ export default function CourseDetailScreen() {
               </View>
             </View>
 
+            <Text style={[styles.lessonsTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>Сабактар ({course.lessons?.length ?? 0})</Text>
+            {course.lessons?.length ? [...course.lessons].sort((a, b) => a.sort_order - b.sort_order).map((lesson, index) => <View key={lesson.id} style={styles.lessonRow}>
+              <Text style={[styles.lessonIndex, { color: isDark ? "#94A3B8" : "#64748B" }]}>{index + 1}.</Text>
+              <View style={styles.lessonCopy}><Text style={[styles.lessonTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>{lesson.title}</Text>{lesson.description ? <Text style={styles.lessonDescription}>{lesson.description}</Text> : null}</View>
+              <Text style={styles.lessonDuration}>{lesson.duration_minutes} мүн</Text>
+            </View>) : <Text style={styles.lessonDescription}>Сабактар азырынча кошула элек.</Text>}
+
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {success ? <Text style={styles.success}>{success}</Text> : null}
 
@@ -208,5 +219,9 @@ const styles = StyleSheet.create({
   buttonText: { color: "#FFFFFF", fontWeight: "800" },
   error: { color: "#DC2626", marginTop: 12 },
   success: { color: "#16A34A", marginTop: 12, fontWeight: "700" },
+  teacherBox: { marginBottom: 16 },
+  lessonsTitle: { marginTop: 24, marginBottom: 8, fontSize: 18, fontWeight: "900" },
+  lessonRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
+  lessonIndex: { fontWeight: "800" }, lessonCopy: { flex: 1 }, lessonTitle: { fontWeight: "700" }, lessonDescription: { color: "#64748B", marginTop: 3, lineHeight: 19 }, lessonDuration: { color: "#64748B", fontSize: 12 },
   empty: { textAlign: "center", paddingVertical: 24 },
 });

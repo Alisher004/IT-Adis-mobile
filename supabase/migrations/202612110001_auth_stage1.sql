@@ -1,6 +1,17 @@
 -- IT-Adis Stage 1: Authentication, profiles, roles, and storage security
 
-create type public.app_role as enum ('student', 'teacher', 'admin');
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_type t
+    join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public' and t.typname = 'app_role'
+  ) then
+    create type public.app_role as enum ('student', 'teacher', 'admin');
+  end if;
+end
+$$;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -78,6 +89,7 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
@@ -108,6 +120,7 @@ begin
 end;
 $$;
 
+drop trigger if exists protect_profile_privileges on public.profiles;
 create trigger protect_profile_privileges
 before update on public.profiles
 for each row execute function public.prevent_profile_privilege_changes();
@@ -157,14 +170,17 @@ on conflict (id) do update set
   allowed_mime_types = excluded.allowed_mime_types;
 
 -- Public avatars and public course assets.
+drop policy if exists "public_avatars_read" on storage.objects;
 create policy "public_avatars_read"
 on storage.objects for select
 using (bucket_id = 'avatars');
 
+drop policy if exists "public_course_assets_read" on storage.objects;
 create policy "public_course_assets_read"
 on storage.objects for select
 using (bucket_id = 'course-public');
 
+drop policy if exists "avatar_owner_insert" on storage.objects;
 create policy "avatar_owner_insert"
 on storage.objects for insert
 to authenticated
@@ -173,6 +189,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists "avatar_owner_update" on storage.objects;
 create policy "avatar_owner_update"
 on storage.objects for update
 to authenticated
@@ -185,6 +202,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists "avatar_owner_delete" on storage.objects;
 create policy "avatar_owner_delete"
 on storage.objects for delete
 to authenticated
@@ -193,6 +211,7 @@ using (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists "course_public_admin_teacher_manage" on storage.objects;
 create policy "course_public_admin_teacher_manage"
 on storage.objects for insert
 to authenticated
@@ -201,18 +220,16 @@ with check (
   and (public.is_admin() or public.is_teacher())
 );
 
+drop policy if exists "course_public_admin_teacher_update" on storage.objects;
 create policy "course_public_admin_teacher_update"
 on storage.objects for update
 to authenticated
-using (
-  bucket_id = 'course-public'
-  and (public.is_admin() or public.is_teacher())
-)
 with check (
   bucket_id = 'course-public'
   and (public.is_admin() or public.is_teacher())
 );
 
+drop policy if exists "course_public_admin_teacher_delete" on storage.objects;
 create policy "course_public_admin_teacher_delete"
 on storage.objects for delete
 to authenticated
@@ -222,6 +239,7 @@ using (
 );
 
 -- Private assignment submissions: only owner can upload/read.
+drop policy if exists "submission_owner_insert" on storage.objects;
 create policy "submission_owner_insert"
 on storage.objects for insert
 to authenticated
@@ -230,6 +248,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists "submission_owner_read" on storage.objects;
 create policy "submission_owner_read"
 on storage.objects for select
 to authenticated
@@ -241,6 +260,7 @@ using (
   )
 );
 
+drop policy if exists "submission_owner_update" on storage.objects;
 create policy "submission_owner_update"
 on storage.objects for update
 to authenticated
@@ -253,6 +273,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists "submission_owner_delete" on storage.objects;
 create policy "submission_owner_delete"
 on storage.objects for delete
 to authenticated
@@ -262,6 +283,7 @@ using (
 );
 
 -- Certificates: students read only their own folder; admins manage all certificates.
+drop policy if exists "certificate_owner_read" on storage.objects;
 create policy "certificate_owner_read"
 on storage.objects for select
 to authenticated
@@ -273,6 +295,7 @@ using (
   )
 );
 
+drop policy if exists "certificate_admin_insert" on storage.objects;
 create policy "certificate_admin_insert"
 on storage.objects for insert
 to authenticated
@@ -281,6 +304,7 @@ with check (
   and public.is_admin()
 );
 
+drop policy if exists "certificate_admin_update" on storage.objects;
 create policy "certificate_admin_update"
 on storage.objects for update
 to authenticated
@@ -293,6 +317,7 @@ with check (
   and public.is_admin()
 );
 
+drop policy if exists "certificate_admin_delete" on storage.objects;
 create policy "certificate_admin_delete"
 on storage.objects for delete
 to authenticated

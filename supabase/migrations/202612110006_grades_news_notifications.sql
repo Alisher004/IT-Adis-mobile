@@ -56,10 +56,12 @@ create trigger set_news_slug
 before insert or update on public.news
 for each row execute function public.set_news_slug();
 
+drop policy if exists "news_public_select" on public.news;
 create policy "news_public_select"
 on public.news for select
 using (is_published = true or public.is_admin());
 
+drop policy if exists "news_admin_manage" on public.news;
 create policy "news_admin_manage"
 on public.news for all
 using (public.is_admin())

@@ -55,28 +55,34 @@ create index if not exists idx_payments_paid_at on public.payments(paid_at);
 create index if not exists idx_payments_course on public.payments(course_id);
 
 -- Admin sees all analytics data. Public course listings remain available separately.
+drop policy if exists "course_public_select_published" on public.courses;
 create policy "course_public_select_published"
 on public.courses for select
 using (status = 'published' or public.is_admin() or public.is_teacher());
 
+drop policy if exists "course_admin_manage" on public.courses;
 create policy "course_admin_manage"
 on public.courses for all
 using (public.is_admin())
 with check (public.is_admin());
 
+drop policy if exists "enrollment_student_select" on public.enrollments;
 create policy "enrollment_student_select"
 on public.enrollments for select
 using (student_id = auth.uid() or public.is_admin() or public.is_teacher());
 
+drop policy if exists "enrollment_admin_manage" on public.enrollments;
 create policy "enrollment_admin_manage"
 on public.enrollments for all
 using (public.is_admin())
 with check (public.is_admin());
 
+drop policy if exists "payment_admin_select" on public.payments;
 create policy "payment_admin_select"
 on public.payments for select
 using (public.is_admin());
 
+drop policy if exists "payment_admin_manage" on public.payments;
 create policy "payment_admin_manage"
 on public.payments for all
 using (public.is_admin())
