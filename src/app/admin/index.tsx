@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RoleGuard } from "@/components/layout/RoleGuard";
+import { AccountDeletionCard } from "@/components/AccountDeletionCard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import { CourseBarChart } from "@/features/analytics/components/CourseBarChart";
 import { MetricCard } from "@/features/analytics/components/MetricCard";
@@ -452,6 +453,7 @@ export default function AdminDashboard() {
               </View>
             </>
           ) : null}
+          <AccountDeletionCard />
         </ScrollView>
       </SafeAreaView>
     </RoleGuard>
