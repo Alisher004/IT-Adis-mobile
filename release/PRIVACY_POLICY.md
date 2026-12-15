@@ -14,7 +14,7 @@ This policy describes how IT-ADIS handles personal information when you use the 
 - **Account and profile:** email address, account identifier, name, and any phone number or profile image you choose to provide.
 - **Learning activity:** course enrolments, lesson progress, test or quiz results, assignment text and files, teacher feedback, grades, and certificates and their verification details.
 - **Service and transaction records:** notifications and push token, payment amount, currency, status, method, and transaction reference when payments are available. IT-ADIS does not ask you to enter full payment-card numbers in the app; payment providers handle card processing under their own terms.
-- **Technical information:** information needed to operate, secure, and troubleshoot the service, such as app and device platform details and service logs.
+- **Technical information:** app and device platform details, service logs, and crash diagnostics such as error messages and stack traces. We use Sentry for crash diagnostics; the app is configured not to send default personally identifying information, performance traces, or session replays.
 
 ### How we use information
 
@@ -22,7 +22,7 @@ We use this information to create and secure accounts; provide courses, tests, a
 
 ### Sharing
 
-We share information only as needed to provide IT-ADIS: with Supabase for authentication, database, and file storage; with Expo or the relevant push provider to deliver notifications; with payment providers when a payment is made; and with course teachers or administrators to deliver instruction, review assignments, issue certificates, and provide support. We may also disclose information where required by law. We do not sell personal information.
+We share information only as needed to provide IT-ADIS: with Supabase for authentication, database, and file storage; with Expo or the relevant push provider to deliver notifications; with Sentry for crash diagnostics; with payment providers when a payment is made; and with course teachers or administrators to deliver instruction, review assignments, issue certificates, and provide support. We may also disclose information where required by law. We do not sell personal information.
 
 ### Storage and retention
 
@@ -47,7 +47,7 @@ We may update this policy as the service changes. We will post the current versi
 - **Аккаунт и профиль:** адрес электронной почты, идентификатор аккаунта, имя, а также номер телефона или изображение профиля, если вы их предоставили.
 - **Данные об обучении:** запись на курсы, прогресс по урокам, результаты тестов и проверочных заданий, текст и файлы практических работ, отзывы преподавателей, оценки, сертификаты и данные для их проверки.
 - **Сервисные и платёжные данные:** уведомления и push-токен; при наличии оплаты — сумма, валюта, статус, способ оплаты и идентификатор транзакции. Приложение не просит вводить полный номер банковской карты; обработку карточных данных выполняет платёжный провайдер на своих условиях.
-- **Технические данные:** сведения, необходимые для работы, защиты и диагностики сервиса, например платформа приложения и устройства, а также журналы работы сервиса.
+- **Технические данные:** сведения о платформе приложения и устройства, журналы сервиса и диагностические данные о сбоях, например сообщения об ошибках и stack trace. Для диагностики мы используем Sentry; приложение настроено не отправлять стандартные персональные данные, трассировки производительности и записи сессий.
 
 ### Как мы используем данные
 
@@ -55,7 +55,7 @@ We may update this policy as the service changes. We will post the current versi
 
 ### Передача данных
 
-Мы передаём данные только в объёме, необходимом для работы IT-ADIS: Supabase — для аутентификации, базы данных и хранения файлов; Expo или соответствующему поставщику push-уведомлений — для доставки уведомлений; платёжному провайдеру — при оплате; преподавателям и администраторам курсов — для обучения, проверки работ, выдачи сертификатов и поддержки. Мы также можем раскрыть данные, если этого требует закон. Мы не продаём персональные данные.
+Мы передаём данные только в объёме, необходимом для работы IT-ADIS: Supabase — для аутентификации, базы данных и хранения файлов; Expo или соответствующему поставщику push-уведомлений — для доставки уведомлений; Sentry — для диагностики сбоев; платёжному провайдеру — при оплате; преподавателям и администраторам курсов — для обучения, проверки работ, выдачи сертификатов и поддержки. Мы также можем раскрыть данные, если этого требует закон. Мы не продаём персональные данные.
 
 ### Хранение и сроки
 

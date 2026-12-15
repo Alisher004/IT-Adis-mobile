@@ -3,6 +3,18 @@ module.exports = ({ config }) => ({
   platforms: ["ios", "android"],
   plugins: [
     ...(config.plugins ?? []),
+    ...(process.env.SENTRY_ORG?.trim() && process.env.SENTRY_PROJECT?.trim()
+      ? [
+          [
+            "@sentry/react-native/expo",
+            {
+              url: "https://sentry.io/",
+              organization: process.env.SENTRY_ORG.trim(),
+              project: process.env.SENTRY_PROJECT.trim(),
+            },
+          ],
+        ]
+      : []),
     [
       "expo-notifications",
       {

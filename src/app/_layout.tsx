@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import * as Sentry from "@sentry/react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
@@ -8,9 +9,22 @@ import { AuthProvider } from "@/features/authentication/AuthProvider";
 import "@/features/notifications/notification-handler";
 import { installGlobalErrorHandlers } from "@/lib/logger";
 
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
+
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    enabled: !__DEV__,
+    environment:
+      process.env.EXPO_PUBLIC_APP_ENV ?? (__DEV__ ? "development" : "production"),
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
 
   useEffect(() => {
@@ -37,3 +51,5 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);
