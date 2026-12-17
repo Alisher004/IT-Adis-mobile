@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/features/authentication/AuthProvider";
+import { roleHome } from "@/features/authentication/roles";
 import type { UserRole } from "@/types/auth.types";
 
 export function RoleGuard({
@@ -35,7 +36,7 @@ export function RoleGuard({
   }
 
   if (!session) {
-    return <Redirect href="/auth/login" />;
+    return <Redirect href={"/auth" as never} />;
   }
 
   if (!profile || !profile.is_active) {
@@ -50,17 +51,7 @@ export function RoleGuard({
   }
 
   if (!allowedRoles.includes(profile.role)) {
-    return (
-      <Redirect
-        href={
-          (profile.role === "admin"
-            ? "/admin"
-            : profile.role === "teacher"
-              ? "/teacher"
-              : "/student") as never
-        }
-      />
-    );
+    return <Redirect href={roleHome(profile.role) as never} />;
   }
 
   return <>{children}</>;

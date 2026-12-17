@@ -45,6 +45,7 @@ function RootLayout() {
           <Stack.Screen name="auth" />
           <Stack.Screen name="student" />
           <Stack.Screen name="teacher" />
+          <Stack.Screen name="parent" />
           <Stack.Screen name="admin" />
         </Stack>
       </ThemeProvider>

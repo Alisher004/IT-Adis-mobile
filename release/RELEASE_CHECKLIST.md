@@ -2,7 +2,7 @@
 
 ## Активдер жана метадайындар
 
-- [ ] GitHub репозиторийин Netlify менен байланыштырып, publish directory’ни `release` кылып коюу; Netlify сайт subdomain’и `it-adis.netlify.app` экенин же бардык privacy URL’дерди жаңы subdomain’ге өзгөртүү.
+- [x] GitHub репозиторийин Netlify менен байланыштырып, publish directory’ни `release` кылып коюу; Privacy Policy жана аккаунт өчүрүү барактары `https://it-adis-app.netlify.app` дарегинде жарыяланганын текшерүү.
 - [ ] Expo логотибинин ордуна бекитилген IT-ADIS брендин колдонгон 1024×1024 PNG app icon даярдоо.
 - [ ] `assets/images/splash-icon.png` сүрөтүн бекитилген бренд логотибине алмаштыруу; `app.json` ичиндеги splash plugin жолун жана фон түсүн текшерүү.
 - [ ] Android adaptive icon foreground/background/monochrome сүрөттөрүн брендге ылайыктап, launcher маскасынын ичинде туура көрүнөрүн текшерүү.
@@ -30,7 +30,7 @@
 - [ ] `EXPO_PUBLIC_` өзгөрмөлөрүнө service-role key, сырсөз же башка купуя ачкыч салынбаганын текшерүү.
 - [ ] Production Supabase долбоорунда бардык таблицалардын RLS саясатын жана аккаунт өчүрүү Edge Function secrets-терин текшерүү.
 - [ ] Privacy/Data Safety/App Privacy декларацияларын production build чогулткан маалымат менен салыштыруу.
-- [ ] `it-adis.netlify.app` Netlify site name жеткиликтүү экенин текшерүү; бош болбосо `PRIVACY_POLICY.md`, HTML барактар жана EAS environment URL’дерин жаңы subdomain’ге өзгөртүү.
+- [x] Жарыяланган доменди (`it-adis-app.netlify.app`) `app.json`, `eas.json`, `.env` үлгүлөрү жана privacy барактарындагы шилтемелер менен шайкеш келтирүү.
 
 ## Build жана түзмөктө сыноо
 
