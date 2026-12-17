@@ -1,7 +1,8 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -15,7 +16,9 @@ import { RoleGuard } from "@/components/layout/RoleGuard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import {
   completeLesson,
+  getCourseById,
   getCourseLessons,
+  getEnrollmentForCourse,
   getLessonProgress,
 } from "@/features/courses/services/course.service";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
@@ -35,25 +38,45 @@ export default function StudentCourseLessonsScreen() {
   const [lessons, setLessons] = useState<LessonRow[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!courseId || !profile?.id) {
+    const studentId = profile?.id;
+    if (!courseId || !studentId) {
       Promise.resolve().then(() => setLoading(false));
       return;
     }
-    Promise.all([
-      getCourseLessons(courseId),
-      getLessonProgress(profile.id, courseId),
-    ])
-      .then(([lessonRows, progressRows]) => {
+    async function loadLessons(authenticatedStudentId: string) {
+      setLoading(true);
+      setAccessError(null);
+      try {
+        const course = await getCourseById(courseId);
+        if (course && Number(course.price) > 0) {
+          const enrollment = await getEnrollmentForCourse(authenticatedStudentId, courseId);
+          if (!enrollment) {
+            setAccessError("Бул акы төлөнүүчү курстун сабактары төлөм ырасталгандан кийин ачылат.");
+            Alert.alert("Сабактар жабык", "Бул курска enrollment жок. Адегенде курс барагынан төлөм өтүнмөсүн бериңиз.");
+            setTimeout(() => router.replace({ pathname: "/courses/[courseId]", params: { courseId } } as never), 1800);
+            return;
+          }
+        }
+        const [lessonRows, progressRows] = await Promise.all([
+          getCourseLessons(courseId),
+          getLessonProgress(authenticatedStudentId, courseId),
+        ]);
         setLessons(lessonRows as LessonRow[]);
         setCompleted(
           (progressRows as { lesson_id: string; is_completed: boolean }[])
             .filter((row) => row.is_completed)
             .map((row) => row.lesson_id),
         );
-      })
-      .finally(() => setLoading(false));
+      } catch {
+        setAccessError("Сабактарды жүктөө мүмкүн болгон жок.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    void loadLessons(studentId);
   }, [courseId, profile?.id]);
 
   async function complete(id: string) {
@@ -75,6 +98,13 @@ export default function StudentCourseLessonsScreen() {
           <View style={styles.loading}>
             <ActivityIndicator size="large" color="#2563EB" />
           </View>
+        ) : accessError ? (
+          <AppCard>
+            <Text style={styles.detail}>{accessError}</Text>
+            <Pressable style={styles.button} onPress={() => router.replace({ pathname: "/courses/[courseId]", params: { courseId } } as never)}>
+              <Text style={styles.buttonText}>Курс барагына кайтуу</Text>
+            </Pressable>
+          </AppCard>
         ) : lessons.length === 0 ? (
           <AppCard>
             <Text

@@ -8,7 +8,9 @@
       "distribution": "internal",
       "environment": "development",
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "development"
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://it-adis-app.netlify.app/privacy-policy.html",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://it-adis-app.netlify.app/delete-account.html"
       }
     },
     "staging": {
@@ -18,7 +20,9 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "staging"
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://it-adis-app.netlify.app/privacy-policy.html",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://it-adis-app.netlify.app/delete-account.html"
       }
     },
     "preview": {
@@ -28,14 +32,18 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "staging"
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://it-adis-app.netlify.app/privacy-policy.html",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://it-adis-app.netlify.app/delete-account.html"
       }
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "production"
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://it-adis-app.netlify.app/privacy-policy.html",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://it-adis-app.netlify.app/delete-account.html"
       }
     }
   },

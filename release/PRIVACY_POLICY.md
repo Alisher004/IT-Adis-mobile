@@ -1,36 +1,37 @@
-# IT-ADIS Privacy Policy
+# IT-ADIS Privacy Policy / Купуялык саясаты
 
-**Effective date: 15 December 2026**  
-**Publisher:** [Legal name of publisher]  
-**Contact:** [privacy contact email]  
-**Account deletion page:** [public URL for the account deletion resource]
+- **Effective date / Күчүнө кирген күнү:** 16 December 2026
+- **Publisher / Жарыялоочу:** IT-ADIS
+- **Privacy contact / Купуялык боюнча байланыш:** [itadis.support@gmail.com](mailto:itadis.support@gmail.com)
+- **Response time / Жооп берүү:** within 3 business days / 3 жумушчу күндүн ичинде
+- **Account deletion / Аккаунтту өчүрүү:** [Request deletion](https://it-adis-app.netlify.app/delete-account.html) / [Өчүрүүнү өтүнүү](https://it-adis-app.netlify.app/delete-account.html)
+- **Public policy URL / Саясаттын ачык URL’и:** https://it-adis-app.netlify.app/privacy-policy.html
 
-This policy describes how IT-ADIS handles personal information when you use the mobile application and related services. Before publishing, replace the bracketed fields and confirm that the descriptions match the services and processors actually enabled in production.
+The URLs above use the planned Netlify site name `it-adis`. Confirm that this site name is available and replace the URLs consistently if Netlify assigns a different subdomain.
 
 ## English
 
 ### Information we process
 
-- **Account and profile:** email address, account identifier, name, and any phone number or profile image you choose to provide.
-- **Learning activity:** course enrolments, lesson progress, test or quiz results, assignment text and files, teacher feedback, grades, and certificates and their verification details.
-- **Service and transaction records:** notifications and push token, payment amount, currency, status, method, and transaction reference when payments are available. IT-ADIS does not ask you to enter full payment-card numbers in the app; payment providers handle card processing under their own terms.
-- **Technical information:** app and device platform details, service logs, and crash diagnostics such as error messages and stack traces. We use Sentry for crash diagnostics; the app is configured not to send default personally identifying information, performance traces, or session replays.
+- **Account and profile:** account ID, email address, name, and the phone number or profile image you choose to provide.
+- **Learning activity:** course enrollment, lesson progress, assignment text and files, feedback and grades, and certificates and their verification details.
+- **Payments and requests:** course payment request, amount, currency, status, administrator note, and a receipt link if you submit one. IT-ADIS currently records manual payment reviews and does not collect full payment-card numbers in the app.
+- **Notifications:** notification preferences and push token needed to deliver notifications.
+- **Technical diagnostics:** app/device platform details and error diagnostics. Sentry may be used for crash reports when enabled for the environment; the app disables default personally identifying information and performance tracing.
 
 ### How we use information
 
-We use this information to create and secure accounts; provide courses, tests, assignments, progress tracking, grades, certificates, and notifications; process or reconcile payments; answer support requests; prevent abuse; and maintain and improve the service.
+We use information to create and secure accounts; provide courses, assignments, progress tracking, grades, certificates and notifications; review course payment requests; respond to support and deletion requests; prevent abuse; and maintain the service.
 
-### Sharing
+### Service providers and sharing
 
-We share information only as needed to provide IT-ADIS: with Supabase for authentication, database, and file storage; with Expo or the relevant push provider to deliver notifications; with Sentry for crash diagnostics; with payment providers when a payment is made; and with course teachers or administrators to deliver instruction, review assignments, issue certificates, and provide support. We may also disclose information where required by law. We do not sell personal information.
+We use Supabase for authentication, database and file storage; Expo and the relevant push service for notifications; and Sentry for crash diagnostics when enabled. Teachers and administrators can access information needed to provide instruction, review assignments, administer course access and support users. We do not sell personal information. We may disclose information when required by law.
 
-### Storage and retention
+### Retention and deletion
 
-Information is stored by IT-ADIS and its service providers. We retain it while your account is active and for as long as needed for the purposes above. If you request account deletion, we delete your Auth account and profile and remove associated account data, including learning records and user files, subject to data that must be retained for legal, security, fraud-prevention, or financial-record obligations. Where retention is required, access is limited and the retained data is deleted when it is no longer required.
+You can start account deletion from the account screen in the app or use the external [account deletion request page](https://it-adis-app.netlify.app/delete-account.html). We acknowledge support requests within 3 business days. After we verify the request, we aim to delete the account and associated personal data within 30 calendar days. The app's deletion process removes the authentication account, profile, related learning records and account files. If a specific record must be retained by law, we will explain what is retained and why, and restrict access to it.
 
-### Your choices and account deletion
-
-You can request account deletion from **Profile/Settings → Delete account** in the app. You can also use the account-deletion resource linked at the top of this policy: [public URL for the account deletion resource]. Deletion is permanent. We may ask you to verify that you control the account. If limited records must be retained, we will explain what is retained and why.
+The external form opens a pre-addressed email in your mail app. You must press Send to submit the request. If you cannot use email, contact [itadis.support@gmail.com](mailto:itadis.support@gmail.com) manually from the email address or phone number associated with your account.
 
 ### Security
 
@@ -38,37 +39,36 @@ We use access controls and encrypted network connections to protect information.
 
 ### Changes and contact
 
-We may update this policy as the service changes. We will post the current version at [public privacy policy URL] and update its effective date. For privacy questions or requests, contact [privacy contact email] or [publisher postal address, if applicable].
+We may update this policy when the service or its data practices change. The current version will be published at https://it-adis-app.netlify.app/privacy-policy.html. For privacy questions or requests, contact [itadis.support@gmail.com](mailto:itadis.support@gmail.com). We aim to respond within 3 business days.
 
-## Русский
+## Кыргызча
 
-### Какие данные мы обрабатываем
+### Кандай маалыматтарды иштетебиз
 
-- **Аккаунт и профиль:** адрес электронной почты, идентификатор аккаунта, имя, а также номер телефона или изображение профиля, если вы их предоставили.
-- **Данные об обучении:** запись на курсы, прогресс по урокам, результаты тестов и проверочных заданий, текст и файлы практических работ, отзывы преподавателей, оценки, сертификаты и данные для их проверки.
-- **Сервисные и платёжные данные:** уведомления и push-токен; при наличии оплаты — сумма, валюта, статус, способ оплаты и идентификатор транзакции. Приложение не просит вводить полный номер банковской карты; обработку карточных данных выполняет платёжный провайдер на своих условиях.
-- **Технические данные:** сведения о платформе приложения и устройства, журналы сервиса и диагностические данные о сбоях, например сообщения об ошибках и stack trace. Для диагностики мы используем Sentry; приложение настроено не отправлять стандартные персональные данные, трассировки производительности и записи сессий.
+- **Аккаунт жана профиль:** аккаунт ID’си, email дареги, аты-жөнүңүз, өзүңүз кошкон телефон номери жана профиль сүрөтү.
+- **Окуу маалыматы:** курска катталуу, сабактагы прогресс, тапшырмалардын тексти жана файлдары, мугалимдин пикири, баалар жана сертификаттар.
+- **Төлөм жана өтүнмөлөр:** курска төлөм өтүнмөсү, сумма, валюта, абал, администратордун эскертүүсү жана сиз кошкон төлөм чегинин шилтемеси. IT-ADIS азыр кол менен текшерилген төлөм өтүнмөлөрүн каттайт; колдонмо банк картасынын толук номерин сурабайт.
+- **Билдирүүлөр:** эскертмелерди жеткирүү үчүн керектүү push-token жана билдирүү маалыматы.
+- **Техникалык диагностика:** колдонмонун/түзмөктүн платформасы жана каталар жөнүндө маалымат. Айлана-чөйрөдө иштетилсе, Sentry crash отчетторун кабыл алышы мүмкүн; колдонмо демейки жеке аныктоочу маалыматты жана performance tracing жөнөтүүнү өчүрөт.
 
-### Как мы используем данные
+### Маалыматтарды эмне үчүн колдонобуз
 
-Мы используем данные для создания и защиты аккаунта; предоставления курсов, тестов, заданий, отслеживания прогресса, оценок, сертификатов и уведомлений; проведения или сверки платежей; ответа на обращения в поддержку; предотвращения злоупотреблений; обслуживания и улучшения IT-ADIS.
+Маалыматтар аккаунт түзүү жана коргоо, курстарды жана тапшырмаларды көрсөтүү, прогрессти жана бааларды жүргүзүү, сертификаттарды жана билдирүүлөрдү берүү, төлөм өтүнмөлөрүн кароо, колдоо/өчүрүү өтүнүчтөрүнө жооп берүү, кыянаттыкты алдын алуу жана кызматты иштетүү үчүн колдонулат.
 
-### Передача данных
+### Кызмат көрсөтүүчүлөргө берүү
 
-Мы передаём данные только в объёме, необходимом для работы IT-ADIS: Supabase — для аутентификации, базы данных и хранения файлов; Expo или соответствующему поставщику push-уведомлений — для доставки уведомлений; Sentry — для диагностики сбоев; платёжному провайдеру — при оплате; преподавателям и администраторам курсов — для обучения, проверки работ, выдачи сертификатов и поддержки. Мы также можем раскрыть данные, если этого требует закон. Мы не продаём персональные данные.
+Supabase аккаунт, маалымат базасы жана файл сактагыч үчүн; Expo жана тиешелүү push кызматы билдирүүлөр үчүн; Sentry иштетилген учурда каталарды аныктоо үчүн колдонулат. Мугалимдер менен администраторлор сабак өтүү, тапшырмаларды баалоо, курска кирүүнү башкаруу жана колдоо көрсөтүү үчүн керектүү маалыматты көрүшү мүмкүн. Жеке маалыматтарды сатпайбыз. Мыйзам талап кылса, маалыматты берүүгө туура келиши мүмкүн.
 
-### Хранение и сроки
+### Сактоо жана өчүрүү
 
-Данные хранятся в IT-ADIS и у его поставщиков услуг. Мы сохраняем их, пока аккаунт активен и пока это необходимо для указанных целей. По запросу на удаление аккаунта мы удаляем аккаунт аутентификации и профиль, а также связанные данные, включая учебные записи и пользовательские файлы, кроме сведений, которые необходимо сохранить по требованиям закона, безопасности, предотвращения мошенничества или финансового учёта. Доступ к таким сведениям ограничивается; мы удаляем их, когда необходимость в хранении прекращается.
+Аккаунтту колдонмонун аккаунт бөлүмүнөн же [тышкы өчүрүү барагынан](https://it-adis-app.netlify.app/delete-account.html) өчүрүүнү өтүнсөңүз болот. Колдоо өтүнүчүнө 3 жумушчу күндүн ичинде жооп берүүгө аракет кылабыз. Өтүнүч ырасталгандан кийин аккаунтту жана ага байланышкан жеке маалыматтарды 30 календардык күндөн кечиктирбей өчүрүүгө аракет кылабыз. Өчүрүү процессинде auth аккаунту, профиль, байланышкан окуу жазуулары жана аккаунт файлдары өчүрүлөт. Мыйзам боюнча сакталууга тийиш болгон конкреттүү маалымат болсо, эмнени жана эмне себептен сактаарыбызды айтып, ага кирүүнү чектейбиз.
 
-### Ваши права и удаление аккаунта
+Тышкы форма email колдонмоңузда даяр катты ачат. Өтүнүч жөнөтүлүшү үчүн катты өзүңүз жөнөтүшүңүз керек. Email колдоно албасаңыз, аккаунтуңузга байланышкан email же телефон аркылуу [itadis.support@gmail.com](mailto:itadis.support@gmail.com) дарегине кол менен жазыңыз.
 
-Запросить удаление можно в приложении: **Профиль/Настройки → Удалить аккаунт**. Также можно воспользоваться страницей удаления аккаунта, указанной в начале этой политики: [публичный URL страницы удаления аккаунта]. Удаление необратимо. Мы можем попросить подтвердить, что аккаунт принадлежит вам. Если отдельные записи необходимо сохранить, мы объясним, какие именно и по какой причине.
+### Коопсуздук
 
-### Защита данных
+Маалыматты коргоо үчүн жеткиликтүүлүктү чектөө жана шифрленген тармактык байланыш колдонулат. Интернеттеги кызмат толук коопсуздукка кепилдик бере албайт.
 
-Мы применяем контроль доступа и защищённые сетевые соединения. Ни один интернет-сервис не может гарантировать абсолютную безопасность.
+### Өзгөртүүлөр жана байланыш
 
-### Изменения и контакты
-
-Мы можем обновлять эту политику при изменении сервиса. Актуальная версия будет опубликована по адресу [публичный URL политики конфиденциальности] с новой датой вступления в силу. По вопросам конфиденциальности обращайтесь: [контактный email] или [почтовый адрес издателя, если применимо].
+Кызмат же маалыматтарды иштетүү тартиби өзгөрсө, саясат жаңыртылат. Учурдагы нуска https://it-adis-app.netlify.app/privacy-policy.html дарегинде жарыяланат. Купуялык боюнча суроолорду жана өтүнүчтөрдү [itadis.support@gmail.com](mailto:itadis.support@gmail.com) дарегине жөнөтүңүз; 3 жумушчу күндүн ичинде жооп берүүгө аракет кылабыз.

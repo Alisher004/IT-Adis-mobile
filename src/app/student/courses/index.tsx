@@ -13,14 +13,15 @@ import { AppCard } from "@/components/layout/AppCard";
 import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
 import { useAuth } from "@/features/authentication/AuthProvider";
-import { getMyEnrollments } from "@/features/courses/services/course.service";
-import type { Enrollment } from "@/features/courses/types/course.types";
+import { getMyCoursePaymentRequests, getMyEnrollments } from "@/features/courses/services/course.service";
+import type { CoursePaymentRequest, Enrollment } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 
 export default function StudentCoursesScreen() {
   const { profile } = useAuth();
   const isDark = useColorScheme() === "dark";
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [requests, setRequests] = useState<CoursePaymentRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,11 +29,19 @@ export default function StudentCoursesScreen() {
       Promise.resolve().then(() => setLoading(false));
       return;
     }
-    getMyEnrollments(profile.id)
-      .then(setEnrollments)
-      .catch(() => setEnrollments([]))
+    Promise.all([getMyEnrollments(profile.id), getMyCoursePaymentRequests(profile.id)])
+      .then(([myEnrollments, myRequests]) => {
+        setEnrollments(myEnrollments);
+        setRequests(myRequests);
+      })
+      .catch(() => { setEnrollments([]); setRequests([]); })
       .finally(() => setLoading(false));
   }, [profile?.id]);
+
+  const latestRequests = requests.filter(
+    (request, index, allRequests) =>
+      allRequests.findIndex((candidate) => candidate.course_id === request.course_id) === index,
+  );
 
   return (
     <RoleGuard allowedRoles={["student"]}>
@@ -45,7 +54,7 @@ export default function StudentCoursesScreen() {
           <View style={styles.loading}>
             <ActivityIndicator size="large" color="#2563EB" />
           </View>
-        ) : enrollments.length === 0 ? (
+        ) : enrollments.length === 0 && requests.length === 0 ? (
           <AppCard>
             <Text
               style={[styles.empty, { color: isDark ? "#94A3B8" : "#64748B" }]}
@@ -54,7 +63,8 @@ export default function StudentCoursesScreen() {
             </Text>
           </AppCard>
         ) : (
-          enrollments.map((enrollment) => (
+          <>
+          {enrollments.map((enrollment) => (
             <AppCard key={enrollment.id}>
               <Text
                 style={[
@@ -64,6 +74,9 @@ export default function StudentCoursesScreen() {
               >
                 {enrollment.courses?.title ?? "Курс"}
               </Text>
+              {latestRequests.some((request) => request.course_id === enrollment.course_id && request.status === "approved") ? (
+                <Text style={styles.paidStatus}>Ырасталды (Төлөндү)</Text>
+              ) : null}
               <Text
                 style={[
                   styles.detail,
@@ -97,7 +110,22 @@ export default function StudentCoursesScreen() {
                 </Pressable>
               </Link>
             </AppCard>
-          ))
+          ))}
+          {latestRequests.filter((request) => !enrollments.some((enrollment) => enrollment.course_id === request.course_id)).map((request) => (
+            <AppCard key={request.id}>
+              <Text style={[styles.title, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>{request.courses?.title ?? "Курс"}</Text>
+              <Text style={[styles.detail, { color: isDark ? "#94A3B8" : "#64748B" }]}>
+                Өтүнмөнүн абалы: {request.status === "pending" ? "Каралууда" : request.status === "approved" ? "Ырасталды (Төлөндү)" : "Четке кагылды"}
+              </Text>
+              {request.status === "pending" ? <Text style={styles.requestMessage}>Администратор төлөмдү текшерип жатат. Жооп келгенде билдирүү аласыз.</Text> : null}
+              {request.status === "rejected" ? <Text style={styles.requestMessage}>Өтүнмө четке кагылды.{request.admin_note ? ` Себеби: ${request.admin_note}` : " Курс барагынан кайра өтүнмө бере аласыз."}</Text> : null}
+              {request.status === "approved" ? <Text style={styles.requestMessage}>Төлөм ырасталды. Сабактар жеткиликтүү.</Text> : null}
+              <Link href={{ pathname: "/courses/[courseId]", params: { courseId: request.course_id } } as never} asChild>
+                <Pressable style={styles.button}><Text style={styles.buttonText}>{request.status === "rejected" ? "Курс барагы / кайра өтүнмө" : "Курс барагын ачуу"}</Text></Pressable>
+              </Link>
+            </AppCard>
+          ))}
+          </>
         )}
       </AppScreen>
     </RoleGuard>
@@ -126,4 +154,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: { color: "#FFFFFF", fontWeight: "800" },
+  requestMessage: { marginTop: 8, color: "#64748B", lineHeight: 20 },
+  paidStatus: { marginTop: 6, color: "#16A34A", fontWeight: "800" },
 });
