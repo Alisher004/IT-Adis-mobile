@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import * as Linking from "expo-linking";
 
 import { useAuth } from "@/features/authentication/AuthProvider";
 import { supabase } from "@/lib/supabase";
@@ -23,6 +24,16 @@ export function AccountDeletionCard() {
     muted: isDark ? "#94A3B8" : "#64748B",
     border: isDark ? "#334155" : "#E2E8F0",
   };
+  const privacyPolicyUrl = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim();
+  const accountDeletionUrl = process.env.EXPO_PUBLIC_ACCOUNT_DELETION_URL?.trim();
+
+  async function openExternalUrl(url: string) {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Шилтемени ачуу мүмкүн болгон жок", "Кийинчерээк кайра аракет кылыңыз.");
+    }
+  }
 
   async function deleteAccount() {
     setDeleting(true);
@@ -70,6 +81,16 @@ export function AccountDeletionCard() {
       <Text style={[styles.description, { color: colors.muted }]}>
         Аккаунт жана ага байланышкан маалыматтар биротоло өчүрүлөт.
       </Text>
+      {privacyPolicyUrl ? (
+        <Pressable accessibilityRole="link" onPress={() => void openExternalUrl(privacyPolicyUrl)}>
+          <Text style={styles.link}>Купуялык саясаты</Text>
+        </Pressable>
+      ) : null}
+      {accountDeletionUrl ? (
+        <Pressable accessibilityRole="link" onPress={() => void openExternalUrl(accountDeletionUrl)}>
+          <Text style={styles.link}>Аккаунтту өчүрүүнү сырттан өтүнүү</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Аккаунтту өчүрүү"
@@ -112,4 +133,5 @@ const styles = StyleSheet.create({
   },
   buttonDimmed: { opacity: 0.65 },
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  link: { color: "#2563EB", fontSize: 14, fontWeight: "700", paddingVertical: 6 },
 });

@@ -44,3 +44,24 @@ export interface Enrollment {
     is_active: boolean;
   };
 }
+
+export interface CoursePaymentRequest {
+  id: string;
+  student_id: string;
+  course_id: string;
+  amount: number;
+  currency: string;
+  receipt_url: string | null;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  courses?: Pick<Course, "id" | "title" | "price"> | null;
+  profiles?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+  } | null;
+}

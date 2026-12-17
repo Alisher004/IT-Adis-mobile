@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   useColorScheme,
   View,
 } from "react-native";
@@ -15,8 +16,11 @@ import { useAuth } from "@/features/authentication/AuthProvider";
 import {
   enrollInCourse,
   getCourseById,
+  getEnrollmentForCourse,
+  getMyCoursePaymentRequest,
+  submitCoursePaymentRequest,
 } from "@/features/courses/services/course.service";
-import type { Course } from "@/features/courses/types/course.types";
+import type { Course, CoursePaymentRequest } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 
 export default function CourseDetailScreen() {
@@ -28,13 +32,28 @@ export default function CourseDetailScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [receiptUrl, setReceiptUrl] = useState("");
+  const [paymentRequest, setPaymentRequest] = useState<CoursePaymentRequest | null>(null);
+  const [enrolled, setEnrolled] = useState(false);
 
   const load = useCallback(async () => {
     if (!courseId) return;
     setLoading(true);
     setError(null);
     try {
-      setCourse(await getCourseById(courseId));
+      const courseData = await getCourseById(courseId);
+      setCourse(courseData);
+      if (profile?.role === "student" && courseData) {
+        const [requestData, enrollmentData] = await Promise.all([
+          getMyCoursePaymentRequest(profile.id, courseId),
+          getEnrollmentForCourse(profile.id, courseId),
+        ]);
+        setPaymentRequest(requestData);
+        setEnrolled(Boolean(enrollmentData));
+      } else {
+        setPaymentRequest(null);
+        setEnrolled(false);
+      }
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Курс жүктөлбөй калды",
@@ -42,13 +61,13 @@ export default function CourseDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, profile]);
 
   useEffect(() => {
     Promise.resolve().then(load);
   }, [load]);
 
-  async function handleEnroll() {
+  async function handleCourseAction() {
     if (!session || !profile) {
       router.push("/auth/login" as never);
       return;
@@ -66,8 +85,15 @@ export default function CourseDetailScreen() {
     setSuccess(null);
 
     try {
-      await enrollInCourse(courseId, profile.id);
-      setSuccess("Курска ийгиликтүү катталдыңыз.");
+      if (Number(course?.price) > 0) {
+        await submitCoursePaymentRequest(courseId, receiptUrl);
+        await load();
+        setSuccess("Өтүнмөңүз жөнөтүлдү. Администратор чечим чыгарганда билдирүү аласыз.");
+      } else {
+        await enrollInCourse(courseId, profile.id);
+        setEnrolled(true);
+        setSuccess("Курска ийгиликтүү катталдыңыз.");
+      }
     } catch (enrollError) {
       setError(
         enrollError instanceof Error
@@ -185,15 +211,61 @@ export default function CourseDetailScreen() {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {success ? <Text style={styles.success}>{success}</Text> : null}
 
-            <Pressable
-              style={[styles.button, submitting && styles.buttonDisabled]}
-              onPress={handleEnroll}
-              disabled={submitting}
-            >
-              <Text style={styles.buttonText}>
-                {submitting ? "Катталууда..." : "Курска катталуу"}
-              </Text>
-            </Pressable>
+            {profile?.role === "student" && enrolled ? (
+              <View style={styles.statusBox}>
+                <Text style={styles.success}>{paymentRequest?.status === "approved" ? "Ырасталды (Төлөндү)" : "Курска катталгансыз."}</Text>
+                <Pressable style={styles.button} onPress={() => router.push({ pathname: "/student/courses/[courseId]", params: { courseId } } as never)}>
+                  <Text style={styles.buttonText}>Сабактарды ачуу</Text>
+                </Pressable>
+              </View>
+            ) : paymentRequest?.status === "pending" ? (
+              <View style={styles.statusBox}>
+                <Text style={styles.statusTitle}>Өтүнмө каралууда</Text>
+                <Text style={styles.statusText}>Төлөм ырасталгандан кийин сабактар ачылат. Чечим тууралуу билдирүү аласыз.</Text>
+              </View>
+            ) : paymentRequest?.status === "approved" ? (
+              <View style={styles.statusBox}>
+                <Text style={styles.success}>Ырасталды (Төлөндү)</Text>
+                <Pressable style={styles.button} onPress={() => router.push({ pathname: "/student/courses/[courseId]", params: { courseId } } as never)}>
+                  <Text style={styles.buttonText}>Сабактарды ачуу</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                {Number(course.price) > 0 && profile?.role === "student" ? (
+                  <>
+                    <Text style={styles.formLabel}>Төлөм чегинин шилтемеси (кааласаңыз)</Text>
+                    <TextInput
+                      accessibilityLabel="Төлөм чегинин шилтемеси"
+                      autoCapitalize="none"
+                      keyboardType="url"
+                      placeholder="https://..."
+                      placeholderTextColor="#94A3B8"
+                      value={receiptUrl}
+                      onChangeText={setReceiptUrl}
+                      style={[styles.input, { color: isDark ? "#F8FAFC" : "#0F172A" }]}
+                    />
+                  </>
+                ) : null}
+                {paymentRequest?.status === "rejected" ? (
+                  <View style={styles.statusBox}>
+                    <Text style={styles.error}>Өтүнмө четке кагылды.</Text>
+                    {paymentRequest.admin_note ? <Text style={styles.statusText}>Себеби: {paymentRequest.admin_note}</Text> : null}
+                    <Text style={styles.statusText}>Кайра өтүнмө бере аласыз.</Text>
+                  </View>
+                ) : null}
+                <Pressable
+                  style={[styles.button, submitting && styles.buttonDisabled]}
+                  onPress={() => void handleCourseAction()}
+                  disabled={submitting || (!!profile && profile.role !== "student")}
+                >
+                  <Text style={styles.buttonText}>
+                    {submitting ? "Жөнөтүлүүдө..." : Number(course.price) > 0 ? "Төлөм өтүнмөсүн берүү" : "Акысыз катталуу"}
+                  </Text>
+                </Pressable>
+                {!profile ? <Text style={styles.statusText}>Өтүнмө берүү үчүн аккаунтка кириңиз.</Text> : null}
+              </>
+            )}
           </AppCard>
         </>
       )}
@@ -219,6 +291,11 @@ const styles = StyleSheet.create({
   buttonText: { color: "#FFFFFF", fontWeight: "800" },
   error: { color: "#DC2626", marginTop: 12 },
   success: { color: "#16A34A", marginTop: 12, fontWeight: "700" },
+  statusBox: { marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: "rgba(37,99,235,0.08)" },
+  statusTitle: { color: "#2563EB", fontWeight: "800" },
+  statusText: { color: "#64748B", marginTop: 6, lineHeight: 20 },
+  formLabel: { color: "#64748B", marginTop: 20, marginBottom: 6, fontWeight: "700" },
+  input: { minHeight: 46, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 10, paddingHorizontal: 12 },
   teacherBox: { marginBottom: 16 },
   lessonsTitle: { marginTop: 24, marginBottom: 8, fontSize: 18, fontWeight: "900" },
   lessonRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },

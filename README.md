@@ -66,7 +66,7 @@ Copy-Item .env.development.example .env.local
 
 Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then start Metro with `npm run start`. Use `npm run android` or `npm run ios` to open a local emulator/simulator. iOS local builds require macOS and Xcode; EAS cloud builds can build iOS from Windows.
 
-The EAS `development`, `staging`, and `production` profiles use EAS environments `development`, `preview`, and `production`. Configure each environment with its own public Supabase URL and publishable key. Local `.env` files are ignored by Git.
+The EAS `development`, `staging`, and `production` profiles use EAS environments `development`, `preview`, and `production`. Configure each environment with its own public Supabase URL and publishable key, plus `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_ACCOUNT_DELETION_URL` for the published legal pages. Local `.env` files are ignored by Git.
 
 The app validates public Supabase values before client initialization and persists native sessions using `expo-secure-store`. The auth, PostgreSQL, Storage, Realtime, and Edge Functions foundations are under `src/lib` and `src/features/authentication/services`. Existing schema migrations are in `supabase/migrations`; no new database tables are assumed.
 
