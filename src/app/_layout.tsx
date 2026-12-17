@@ -3,7 +3,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-
+import * as Sentry from "@sentry/react-native";
+import { useColorScheme } from "react-native";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider } from "@/features/authentication/AuthProvider";
 import "@/features/notifications/notification-handler";
