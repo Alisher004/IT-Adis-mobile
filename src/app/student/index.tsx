@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { AppCard } from "@/components/layout/AppCard";
 import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
+import { AccountDeletionCard } from "@/components/AccountDeletionCard";
 import { useAuth } from "@/features/authentication/AuthProvider";
 import { getMyEnrollments } from "@/features/courses/services/course.service";
 import type { Enrollment } from "@/features/courses/types/course.types";
@@ -204,6 +205,7 @@ export default function StudentDashboard() {
             </AppCard>
           </>
         )}
+        <AccountDeletionCard />
       </AppScreen>
     </RoleGuard>
   );

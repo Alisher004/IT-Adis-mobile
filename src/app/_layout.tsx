@@ -12,9 +12,24 @@ import { ItemsProvider } from "@/data/ItemsProvider";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
+
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    enabled: !__DEV__,
+    environment:
+      process.env.EXPO_PUBLIC_APP_ENV ?? (__DEV__ ? "development" : "production"),
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
+  const colorScheme = useColorScheme();
+
   useEffect(() => {
     installGlobalErrorHandlers();
   }, []);
@@ -34,6 +49,7 @@ export default function RootLayout() {
   );
 }
 
+export default Sentry.wrap(RootLayout);
 function Navigation() {
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
