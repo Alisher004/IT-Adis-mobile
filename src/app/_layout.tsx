@@ -37,15 +37,21 @@ function RootLayout() {
 
   return (
     <AuthProvider>
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <I18nProvider>
-            <ItemsProvider>
-              <Navigation />
-            </ItemsProvider>
-          </I18nProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>
+      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+        <AnimatedSplashOverlay />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="explore" />
+          <Stack.Screen name="courses" />
+          <Stack.Screen name="news" />
+          <Stack.Screen name="verify" />
+          <Stack.Screen name="auth" />
+          <Stack.Screen name="student" />
+          <Stack.Screen name="teacher" />
+          <Stack.Screen name="parent" />
+          <Stack.Screen name="admin" />
+        </Stack>
+      </ThemeProvider>
     </AuthProvider>
   );
 }

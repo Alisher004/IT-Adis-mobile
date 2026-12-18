@@ -72,6 +72,21 @@ The app validates public Supabase values before client initialization and persis
 
 Never include Supabase `service_role` keys, passwords, access tokens, or other private secrets in `EXPO_PUBLIC_` variables. Privileged operations belong in Supabase Edge Functions.
 
+### Apply Supabase changes
+
+The project already owns `public.profiles` and `public.handle_new_user()`. Do not paste an alternate `CREATE TABLE profiles` script into the SQL Editor: this app uses `first_name`, `last_name`, `email`, `is_active`, and the `app_role` enum. Use the ordered migrations so the parent role and signup trigger stay compatible with that schema.
+
+After installing the Supabase CLI and authenticating to the intended Supabase account, link the project and apply migrations, then deploy the staff-account function:
+
+```powershell
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db push
+supabase functions deploy admin-create-user
+```
+
+`admin-create-user` verifies the caller's active admin profile server-side before it can create a teacher or admin. Student and parent self-signup roles are sanitized by the database trigger.
+
 ```bash
 npm run lint
 npx tsc --noEmit

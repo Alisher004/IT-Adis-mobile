@@ -44,12 +44,12 @@ export default function HomeScreen() {
                 <Text style={styles.primaryText}>Курстарды көрүү</Text>
               </Pressable>
             </Link>
-            <Link href="/auth/register" asChild>
+            <Link href={"/auth" as never} asChild>
               <Pressable style={styles.primaryButton}>
                 <Text style={styles.primaryText}>Катталуу</Text>
               </Pressable>
             </Link>
-            <Link href="/auth/login" asChild>
+            <Link href={"/auth" as never} asChild>
               <Pressable
                 style={StyleSheet.flatten([
                   styles.secondaryButton,
