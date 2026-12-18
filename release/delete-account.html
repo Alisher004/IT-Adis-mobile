@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ky">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="IT-ADIS аккаунтун жана ага байланышкан маалыматтарды өчүрүүнү өтүнүү." />
+    <title>IT-ADIS — аккаунтту өчүрүү өтүнүчү</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a; background: #f8fafc; }
+      body { margin: 0; padding: 32px 16px; }
+      main { max-width: 640px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 20px; background: white; box-shadow: 0 12px 36px #0f172a0d; }
+      h1 { margin-top: 0; color: #1e40af; font-size: 1.7rem; }
+      p, li { line-height: 1.6; }
+      label { display: block; margin: 16px 0 6px; font-weight: 700; }
+      input, textarea { box-sizing: border-box; width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+      textarea { min-height: 92px; resize: vertical; }
+      button { margin-top: 18px; min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: #1e40af; color: white; font: inherit; font-weight: 800; cursor: pointer; }
+      .notice { padding: 12px 14px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; }
+      .error { color: #b91c1c; }
+      footer { margin-top: 22px; color: #64748b; font-size: .9rem; }
+      a { color: #1d4ed8; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Аккаунтту өчүрүү өтүнүчү</h1>
+      <p>Бул форманы IT-ADIS аккаунтуңузду жана ага байланышкан маалыматтарды өчүрүүнү өтүнүү үчүн колдонуңуз.</p>
+      <ol>
+        <li>Көрсөткөн email же телефон аккаунтуңузга байланыштуу болушу керек.</li>
+        <li>Өтүнүчтүн ээси экенин текшерүү үчүн сиз менен ошол байланыш аркылуу тактайбыз.</li>
+        <li>Текшерүүдөн кийин аккаунт, профиль, окуу жазуулары жана аккаунтка таандык файлдар өчүрүлөт.</li>
+        <li>Өчүрүү мүмкүн болбогон же мыйзам боюнча сакталууга тийиш болгон маалымат болсо, эмне жана канча убакытка сакталары сизге түшүндүрүлөт.</li>
+      </ol>
+      <p class="notice">Форманы жөнөткөндө сиздин почта колдонмоңуз даярдалган катты ачат. Өтүнүч жөнөтүлүшү үчүн каттагы “Жөнөтүү” баскычын басыңыз. Баракча маалыматты өзү сактабайт.</p>
+      <form id="deletion-form">
+        <label for="email">Аккаунттагы email</label>
+        <input id="email" name="email" type="email" autocomplete="email" />
+        <label for="phone">Аккаунтка байланышкан телефон</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" />
+        <label for="details">Кошумча маалымат (кааласаңыз)</label>
+        <textarea id="details" name="details" maxlength="1000"></textarea>
+        <button type="submit">Өчүрүү өтүнүчүн жөнөтүү</button>
+        <p id="form-message" role="status" aria-live="polite"></p>
+      </form>
+      <footer>
+        <a href="privacy-policy.html">Купуялык саясаты</a>
+        <p>Өтүнүчкө 3 жумушчу күндүн ичинде жооп беребиз. Ырасталган аккаунт жана ага байланышкан маалыматтар 30 календардык күнгө чейин өчүрүлөт.</p>
+        <p>Почта колдонмоңуз жок болсо, аккаунтуңузга байланышкан email же телефонду көрсөтүп, <a href="mailto:itadis.support@gmail.com">itadis.support@gmail.com</a> дарегине кол менен жазыңыз.</p>
+      </footer>
+    </main>
+    <script>
+      const deletionRequestEmail = "itadis.support@gmail.com";
+      const form = document.getElementById("deletion-form");
+      const message = document.getElementById("form-message");
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const email = document.getElementById("email").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const details = document.getElementById("details").value.trim();
+        if (!email && !phone) {
+          message.className = "error";
+          message.textContent = "Аккаунтка байланышкан email же телефонду жазыңыз.";
+          return;
+        }
+        const subject = "IT-ADIS аккаунтун өчүрүү өтүнүчү";
+        const body = [
+          "IT-ADIS аккаунтун жана ага байланышкан маалыматтарды өчүрүүнү өтүнөм.",
+          "",
+          `Аккаунт email: ${email || "көрсөтүлгөн жок"}`,
+          `Телефон: ${phone || "көрсөтүлгөн жок"}`,
+          `Кошумча маалымат: ${details || "жок"}`,
+        ].join("\n");
+        window.location.href = `mailto:${deletionRequestEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        message.textContent = "Почта колдонмоңуздагы катты текшерип, жөнөтүңүз.";
+      });
+    </script>
+  </body>
+</html>
