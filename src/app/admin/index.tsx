@@ -1,537 +1,67 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Appearance, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-
 import { RoleGuard } from "@/components/layout/RoleGuard";
-import { AccountDeletionCard } from "@/components/AccountDeletionCard";
 import { useAuth } from "@/features/authentication/AuthProvider";
-import { CourseBarChart } from "@/features/analytics/components/CourseBarChart";
-import { MetricCard } from "@/features/analytics/components/MetricCard";
-import { PaymentDonut } from "@/features/analytics/components/PaymentDonut";
-import { RevenueLineChart } from "@/features/analytics/components/RevenueLineChart";
-import {
-  getAdminAnalytics,
-  getAnalyticsCourses,
-} from "@/features/analytics/services/analytics.service";
-import type {
-  AdminAnalytics,
-  AnalyticsCourse,
-} from "@/features/analytics/types/analytics.types";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { getAdminAnalytics, getAdminOverviewStats } from "@/features/analytics/services/analytics.service";
+import type { AdminAnalytics } from "@/features/analytics/types/analytics.types";
+import type { AdminOverviewStats } from "@/features/analytics/services/analytics.service";
+import { supabase } from "@/lib/supabase";
 
-const MONTH_OPTIONS = [3, 6, 12] as const;
+type RecentStudent = { id: string; first_name: string; last_name: string; created_at: string; is_active: boolean };
+type AuditEntry = { id: string; action: string; entity: string; created_at: string };
 
 export default function AdminDashboard() {
-  const { signOut } = useAuth();
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-  const { width } = useWindowDimensions();
-  const compact = width < 720;
-
+  const { profile } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
+  const dark = useColorScheme() === "dark";
+  const [overview, setOverview] = useState<AdminOverviewStats | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
-  const [courses, setCourses] = useState<AnalyticsCourse[]>([]);
-  const [monthCount, setMonthCount] =
-    useState<(typeof MONTH_OPTIONS)[number]>(12);
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [students, setStudents] = useState<RecentStudent[]>([]);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [pendingPayments, setPendingPayments] = useState(0);
+  const [monthlyAmount, setMonthlyAmount] = useState(0);
+  const load = useCallback(async () => {
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    const results = await Promise.all([
+      getAdminOverviewStats(), getAdminAnalytics({ monthCount: 6, courseId: null }),
+      supabase.from("profiles").select("id,first_name,last_name,created_at,is_active").eq("role", "student").order("created_at", { ascending: false }).limit(4),
+      supabase.from("audit_logs").select("id,action,entity,created_at").order("created_at", { ascending: false }).limit(3),
+      supabase.from("course_payment_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      supabase.from("payments").select("amount").eq("status", "completed").gte("paid_at", monthStart.toISOString()),
+    ]);
+    setOverview(results[0]); setAnalytics(results[1]); setStudents((results[2].data ?? []) as RecentStudent[]); setAudit((results[3].data ?? []) as AuditEntry[]);
+    setPendingPayments(results[4].count ?? 0); setMonthlyAmount((results[5].data ?? []).reduce((sum, row) => sum + Number(row.amount || 0), 0));
+  }, []);
+  useEffect(() => { void Promise.resolve().then(() => load().catch(() => undefined)); }, [load]);
 
-  const loadAnalytics = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const c = { bg: dark ? "#0F172A" : "#F5F7FA", card: dark ? "#1E293B" : "#FFFFFF", text: dark ? "#F8FAFC" : "#111827", muted: dark ? "#94A3B8" : "#6B7280", border: dark ? "#334155" : "#E5E7EB" };
+  const displayName = `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim() || t.admin;
+  const cards = [
+    ["🎓", t.students, overview?.students ?? 0, `${t.thisMonth}: ${analytics?.summary.active_students ?? 0}`],
+    ["👤", t.teachers, overview?.teachers ?? 0, `${analytics?.summary.total_teachers ?? 0} ${t.active}`],
+    ["📚", t.totalCourses, overview?.activeCourses ?? 0, `${t.active}: ${overview?.activeCourses ?? 0}`],
+    ["📨", t.newRequests, overview?.newApplications ?? 0, `${t.pendingPayments}: ${overview?.newApplications ?? 0}`],
+  ] as const;
+  const quick = [["＋", t.newCourse, "/admin/courses"], ["₸", `${t.payments} (${pendingPayments})`, "/admin/payments"], ["✎", t.addNews, "/admin/news"], ["✉", t.support, "/admin/support"]] as const;
+  const barValues = (analytics?.monthly_revenue_chart ?? []).slice(-6);
+  const maxRevenue = Math.max(1, ...barValues.map((item) => Number(item.revenue)));
 
-    try {
-      const [coursesResult, analyticsResult] = await Promise.all([
-        getAnalyticsCourses(),
-        getAdminAnalytics({ monthCount, courseId }),
-      ]);
-      setCourses(coursesResult);
-      setAnalytics(analyticsResult);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Маалымат жүктөлбөй калды",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [monthCount, courseId]);
-
-  useEffect(() => {
-    Promise.all([
-      getAnalyticsCourses(),
-      getAdminAnalytics({ monthCount, courseId }),
-    ])
-      .then(([coursesResult, analyticsResult]) => {
-        setCourses(coursesResult);
-        setAnalytics(analyticsResult);
-        setLoading(false);
-      })
-      .catch((loadError) => {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "Маалымат жүктөлбөй калды",
-        );
-        setLoading(false);
-      });
-  }, [monthCount, courseId]);
-
-  const colors = {
-    background: isDark ? "#0F172A" : "#F8FAFC",
-    surface: isDark ? "#1E293B" : "#FFFFFF",
-    text: isDark ? "#F8FAFC" : "#0F172A",
-    muted: isDark ? "#94A3B8" : "#64748B",
-    border: isDark ? "#334155" : "#E2E8F0",
-  };
-
-  return (
-    <RoleGuard allowedRoles={["admin"]}>
-      <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: colors.background }]}
-      >
-        <ScrollView
-          contentContainerStyle={[styles.page, compact && styles.pageCompact]}
-        >
-          <View style={styles.header}>
-            <View>
-              <Text style={[styles.title, { color: colors.text }]}>
-                Админ Analytics
-              </Text>
-              <Text style={[styles.subtitle, { color: colors.muted }]}>
-                Реалдуу база маалыматтары
-              </Text>
-            </View>
-            <Pressable
-              style={[styles.refresh, { borderColor: colors.border }]}
-              onPress={() => void loadAnalytics()}
-            >
-              <Text style={{ color: colors.text, fontWeight: "700" }}>
-                Жаңыртуу
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.refresh, { borderColor: colors.border }]}
-              onPress={() => {
-                void signOut().then(() => router.replace("/auth/login"));
-              }}
-            >
-              <Text style={{ color: colors.text, fontWeight: "700" }}>
-                Чыгуу
-              </Text>
-            </Pressable>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filters}
-          >
-            <Text style={[styles.filterLabel, { color: colors.muted }]}>
-              Ай:
-            </Text>
-            {MONTH_OPTIONS.map((months) => (
-              <Pressable
-                key={months}
-                style={[
-                  styles.filterChip,
-                  { borderColor: colors.border },
-                  monthCount === months && styles.filterChipActive,
-                ]}
-                onPress={() => setMonthCount(months)}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    monthCount === months && styles.filterTextActive,
-                  ]}
-                >
-                  {months} ай
-                </Text>
-              </Pressable>
-            ))}
-
-            <Text style={[styles.filterLabel, { color: colors.muted }]}>
-              Курс:
-            </Text>
-            <Pressable
-              style={[
-                styles.filterChip,
-                { borderColor: colors.border },
-                courseId === null && styles.filterChipActive,
-              ]}
-              onPress={() => setCourseId(null)}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  courseId === null && styles.filterTextActive,
-                ]}
-              >
-                Бардыгы
-              </Text>
-            </Pressable>
-            {courses.map((course) => (
-              <Pressable
-                key={course.id}
-                style={[
-                  styles.filterChip,
-                  { borderColor: colors.border },
-                  courseId === course.id && styles.filterChipActive,
-                ]}
-                onPress={() => setCourseId(course.id)}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    courseId === course.id && styles.filterTextActive,
-                  ]}
-                >
-                  {course.title}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          {loading ? (
-            <View style={styles.loading}>
-              <ActivityIndicator size="large" color="#2563EB" />
-            </View>
-          ) : error ? (
-            <View
-              style={[
-                styles.errorCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={styles.errorTitle}>Маалымат жүктөлбөй калды</Text>
-              <Text style={[styles.errorText, { color: colors.muted }]}>
-                {error}
-              </Text>
-            </View>
-          ) : analytics ? (
-            <>
-              <View style={styles.metricsGrid}>
-                <MetricCard
-                  label="Жалпы студенттер"
-                  value={String(analytics.summary.total_students)}
-                />
-                <MetricCard
-                  label="Активдүү студенттер"
-                  value={String(analytics.summary.active_students)}
-                  accent="#16A34A"
-                />
-                <MetricCard
-                  label="Мугалимдер"
-                  value={String(analytics.summary.total_teachers)}
-                  accent="#7C3AED"
-                />
-                <MetricCard
-                  label="Курстар"
-                  value={String(analytics.summary.total_courses)}
-                  accent="#F59E0B"
-                />
-                <MetricCard
-                  label="Жалпы киреше"
-                  value={`${Number(analytics.summary.total_revenue).toLocaleString()} сом`}
-                  accent="#0EA5E9"
-                />
-                <MetricCard
-                  label="Айлык киреше"
-                  value={`${Number(analytics.summary.monthly_revenue).toLocaleString()} сом`}
-                  accent="#16A34A"
-                />
-                <MetricCard
-                  label="Аяктагандар"
-                  value={String(analytics.summary.completed_enrollments)}
-                  accent="#64748B"
-                />
-                <MetricCard
-                  label="Орточо прогресс"
-                  value={`${Number(analytics.summary.average_progress).toFixed(1)}%`}
-                  accent="#DC2626"
-                />
-              </View>
-
-              <View
-                style={[styles.chartGrid, compact && styles.chartGridCompact]}
-              >
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>
-                    Айлар боюнча киреше
-                  </Text>
-                  <RevenueLineChart data={analytics.monthly_revenue_chart} />
-                </View>
-
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>
-                    Төлөмдөр
-                  </Text>
-                  <PaymentDonut data={analytics.payment_stats} />
-                </View>
-              </View>
-
-              <View
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.cardTitle, { color: colors.text }]}>
-                  Курстарга катталуу
-                </Text>
-                <CourseBarChart data={analytics.course_stats} />
-              </View>
-
-              <View
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.cardTitle, { color: colors.text }]}>
-                  Курстардын статистикасы
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator>
-                  <View style={styles.table}>
-                    <View style={[styles.tableRow, styles.tableHeader]}>
-                      <Text
-                        style={[
-                          styles.tableCell,
-                          styles.courseColumn,
-                          { color: colors.muted },
-                        ]}
-                      >
-                        Курс
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Катталган
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Аяктаган
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Прогресс
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Аяктоо
-                      </Text>
-                    </View>
-                    {analytics.course_stats.map((course) => (
-                      <View key={course.id} style={styles.tableRow}>
-                        <Text
-                          style={[
-                            styles.tableCell,
-                            styles.courseColumn,
-                            { color: colors.text },
-                          ]}
-                        >
-                          {course.title}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {course.enrolled_students}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {course.completed_students}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {Number(course.average_progress).toFixed(1)}%
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {Number(course.completion_rate).toFixed(1)}%
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </ScrollView>
-              </View>
-
-              <View
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.cardTitle, { color: colors.text }]}>
-                  Студенттердин окуу прогресси
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator>
-                  <View style={styles.table}>
-                    <View style={[styles.tableRow, styles.tableHeader]}>
-                      <Text
-                        style={[
-                          styles.tableCell,
-                          styles.studentColumn,
-                          { color: colors.muted },
-                        ]}
-                      >
-                        Студент
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Курстар
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Аяктаган
-                      </Text>
-                      <Text style={[styles.tableCell, { color: colors.muted }]}>
-                        Орточо прогресс
-                      </Text>
-                    </View>
-                    {analytics.student_progress.map((student) => (
-                      <View key={student.student_id} style={styles.tableRow}>
-                        <Text
-                          style={[
-                            styles.tableCell,
-                            styles.studentColumn,
-                            { color: colors.text },
-                          ]}
-                        >
-                          {`${student.first_name} ${student.last_name}`.trim()}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {student.enrolled_courses}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {student.completed_courses}
-                        </Text>
-                        <Text
-                          style={[styles.tableCell, { color: colors.text }]}
-                        >
-                          {Number(student.average_progress).toFixed(1)}%
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </ScrollView>
-              </View>
-            </>
-          ) : null}
-          <AccountDeletionCard />
-        </ScrollView>
-      </SafeAreaView>
-    </RoleGuard>
-  );
+  return <RoleGuard allowedRoles={["admin"]}><SafeAreaView style={[s.safe, { backgroundColor: c.bg }]}><ScrollView contentContainerStyle={s.page}>
+    <View style={s.header}><View style={s.brand}><Text style={s.logo}>IT-ADIS</Text><Text style={[s.caption, { color: c.muted }]}>{t.admin}</Text><Text style={[s.name, { color: c.text }]}>{displayName}</Text></View><View style={s.headerActions}>
+      <Pressable onPress={() => setLanguage(language === "ky" ? "ru" : "ky")} style={[s.pill, { borderColor: c.border }]}><Text style={{ color: c.text }}>{language === "ky" ? "КЫР" : "РУС"}</Text></Pressable>
+      <Pressable onPress={() => Appearance.setColorScheme(dark ? "light" : "dark")} style={[s.pill, { borderColor: c.border }]}><Text style={{ color: c.text }}>{dark ? "☀" : "☾"}</Text></Pressable>
+      <Pressable onPress={() => router.push("/admin/audit" as never)} style={[s.pill, { borderColor: c.border }]}><Text style={{ color: c.text }}>☰</Text></Pressable>
+    </View></View>
+    <View style={s.grid}>{cards.map(([icon, label, value, detail]) => <View key={label} style={[s.stat, { backgroundColor: c.card, borderColor: c.border }]}><Text style={s.icon}>{icon}</Text><Text style={[s.statLabel, { color: c.muted }]}>{label}</Text><Text style={[s.value, { color: c.text }]}>{value}</Text><Text style={s.green}>{detail}</Text></View>)}</View>
+    <View style={s.banner}><View style={{ flex: 1 }}><Text style={s.bannerTitle}>{t.monthlyPayments}</Text><Text style={s.amount}>{monthlyAmount.toLocaleString()} сом</Text><Text style={s.bannerSub}>{t.awaiting}: {pendingPayments} {t.paymentUnit}</Text></View><Pressable style={s.check} onPress={() => router.push("/admin/payments" as never)}><Text style={s.checkText}>{t.check}</Text></Pressable></View>
+    <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}><View style={s.sectionHead}><View><Text style={[s.sectionTitle, { color: c.text }]}>{t.dynamics}</Text><Text style={{ color: c.muted }}>{t.period}</Text></View><Pressable onPress={() => router.push("/admin/payments" as never)}><Text style={s.link}>{t.full}</Text></Pressable></View><View style={s.chart}>{barValues.map((item, i) => <View key={`${item.month}-${i}`} style={s.barCol}><Text style={{ color: c.muted, fontSize: 10 }}>{item.revenue ? Math.round(item.revenue / 1000) : ""}</Text><View style={[s.bar, { height: Math.max(8, Number(item.revenue) / maxRevenue * 112), backgroundColor: i === barValues.length - 1 ? "#10B981" : ["#93C5FD", "#60A5FA", "#3B82F6", "#2563EB", "#1D4ED8"][i % 5] }]} /><Text numberOfLines={1} style={{ color: c.muted, fontSize: 10 }}>{item.month.slice(-2)}</Text></View>)}</View></View>
+    <Text style={[s.sectionTitle, { color: c.text }]}>{t.quick}</Text><View style={s.grid}>{quick.map(([icon, label, path]) => <Pressable key={path} onPress={() => router.push(path as never)} style={[s.quick, { backgroundColor: c.card, borderColor: c.border }]}><Text style={s.quickIcon}>{icon}</Text><Text style={[s.quickText, { color: c.text }]}>{label}</Text></Pressable>)}</View>
+    <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}><View style={s.sectionHead}><Text style={[s.sectionTitle, { color: c.text }]}>{t.latestStudents}</Text><Pressable onPress={() => router.push("/admin/users" as never)}><Text style={s.link}>{t.all}</Text></Pressable></View>{students.map((student) => <View key={student.id} style={[s.listRow, { borderColor: c.border }]}><View style={s.avatar}><Text style={s.avatarText}>{`${student.first_name?.[0] ?? "?"}${student.last_name?.[0] ?? ""}`}</Text></View><View style={{ flex: 1 }}><Text style={{ color: c.text, fontWeight: "700" }}>{student.first_name} {student.last_name}</Text><Text style={{ color: c.muted, fontSize: 12 }}>{new Date(student.created_at).toLocaleDateString()}</Text></View><Text style={[s.badge, { color: student.is_active ? "#059669" : "#D97706", backgroundColor: student.is_active ? "#D1FAE5" : "#FEF3C7" }]}>{student.is_active ? t.active : t.awaiting}</Text></View>)}</View>
+    <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}><View style={s.sectionHead}><Text style={[s.sectionTitle, { color: c.text }]}>{t.latestActions}</Text><Pressable onPress={() => router.push("/admin/audit" as never)}><Text style={s.link}>{t.audit}</Text></Pressable></View>{audit.map((row) => <View key={row.id} style={[s.auditRow, { borderColor: c.border }]}><Text style={s.auditIcon}>◷</Text><View style={{ flex: 1 }}><Text style={{ color: c.text, fontWeight: "700" }}>{row.action}</Text><Text style={{ color: c.muted, fontSize: 12 }}>{row.entity}</Text></View><Text style={{ color: c.muted, fontSize: 11 }}>{new Date(row.created_at).toLocaleDateString()}</Text></View>)}</View>
+  </ScrollView></SafeAreaView></RoleGuard>;
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  page: {
-    width: "100%",
-    maxWidth: 1200,
-    alignSelf: "center",
-    gap: 20,
-    padding: 24,
-    paddingBottom: 48,
-  },
-  pageCompact: { paddingHorizontal: 16 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  title: { fontSize: 28, fontWeight: "800" },
-  subtitle: { marginTop: 4, fontSize: 14 },
-  refresh: {
-    height: 42,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filters: { alignItems: "center", gap: 8, paddingVertical: 2 },
-  filterLabel: { fontSize: 13, fontWeight: "700", marginHorizontal: 4 },
-  filterChip: {
-    height: 38,
-    maxWidth: 220,
-    borderRadius: 19,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filterChipActive: { backgroundColor: "#2563EB", borderColor: "#2563EB" },
-  filterText: { color: "#64748B", fontSize: 13, fontWeight: "700" },
-  filterTextActive: { color: "#FFFFFF" },
-  loading: { height: 320, alignItems: "center", justifyContent: "center" },
-  errorCard: { borderRadius: 16, borderWidth: 1, padding: 24 },
-  errorTitle: {
-    color: "#DC2626",
-    fontSize: 16,
-    fontWeight: "800",
-    marginBottom: 6,
-  },
-  errorText: { lineHeight: 20 },
-  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  chartGrid: { flexDirection: "row", gap: 16 },
-  chartGridCompact: { flexDirection: "column" },
-  card: {
-    flex: 1,
-    minWidth: 280,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 18,
-    gap: 12,
-  },
-  cardTitle: { fontSize: 16, fontWeight: "800", marginBottom: 4 },
-  table: { minWidth: 620 },
-  tableRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    minHeight: 48,
-    alignItems: "center",
-  },
-  tableHeader: { borderBottomWidth: 2 },
-  tableCell: { width: 110, paddingHorizontal: 8, fontSize: 13 },
-  courseColumn: { width: 230 },
-  studentColumn: { width: 220 },
-});
+const s = StyleSheet.create({ safe: { flex: 1 }, page: { width: "100%", maxWidth: 1050, alignSelf: "center", padding: 18, paddingBottom: 40, gap: 16 }, header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }, brand: { flex: 1 }, logo: { color: "#0B4F9F", fontWeight: "900", fontSize: 19 }, caption: { fontSize: 12 }, name: { fontWeight: "800", fontSize: 16 }, headerActions: { flexDirection: "row", gap: 6 }, pill: { borderWidth: 1, borderRadius: 20, minWidth: 40, height: 38, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, stat: { width: "48%", flexGrow: 1, minWidth: 145, borderWidth: 1, borderRadius: 16, padding: 14, gap: 5 }, icon: { fontSize: 21 }, statLabel: { fontSize: 12 }, value: { fontSize: 25, fontWeight: "900" }, green: { color: "#059669", fontSize: 11, fontWeight: "700" }, banner: { backgroundColor: "#0B4F9F", borderRadius: 16, padding: 18, flexDirection: "row", alignItems: "center", gap: 10 }, bannerTitle: { color: "#DBEAFE", fontWeight: "700" }, amount: { color: "#FFF", fontSize: 27, fontWeight: "900", marginVertical: 5 }, bannerSub: { color: "#DBEAFE", fontSize: 12 }, check: { backgroundColor: "#10B981", paddingHorizontal: 15, height: 42, borderRadius: 12, justifyContent: "center" }, checkText: { color: "#FFF", fontWeight: "800" }, panel: { borderWidth: 1, borderRadius: 16, padding: 15, gap: 12 }, sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }, sectionTitle: { fontSize: 17, fontWeight: "900" }, link: { color: "#0B4F9F", fontWeight: "800" }, chart: { height: 160, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-end", gap: 8 }, barCol: { alignItems: "center", justifyContent: "flex-end", gap: 5, flex: 1, height: "100%" }, bar: { width: "65%", maxWidth: 34, borderRadius: 9 }, quick: { width: "48%", flexGrow: 1, minWidth: 145, minHeight: 76, borderWidth: 1, borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 9 }, quickIcon: { color: "#0B4F9F", fontSize: 22 }, quickText: { fontWeight: "800", flexShrink: 1 }, listRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth }, avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#DBEAFE", alignItems: "center", justifyContent: "center" }, avatarText: { color: "#0B4F9F", fontWeight: "900" }, badge: { overflow: "hidden", borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, fontSize: 10, fontWeight: "800" }, auditRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth }, auditIcon: { color: "#0B4F9F", fontSize: 20 } });

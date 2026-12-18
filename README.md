@@ -83,6 +83,7 @@ supabase login
 supabase link --project-ref <your-project-ref>
 supabase db push
 supabase functions deploy admin-create-user
+supabase functions deploy admin-delete-user
 ```
 
 `admin-create-user` verifies the caller's active admin profile server-side before it can create a teacher or admin. Student and parent self-signup roles are sanitized by the database trigger.

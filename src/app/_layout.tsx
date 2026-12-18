@@ -8,6 +8,7 @@ import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider } from "@/features/authentication/AuthProvider";
 import "@/features/notifications/notification-handler";
 import { installGlobalErrorHandlers } from "@/lib/logger";
+import { LanguageProvider } from "@/i18n/LanguageContext";
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
 
@@ -33,7 +34,7 @@ function RootLayout() {
   }, []);
 
   return (
-    <AuthProvider>
+    <LanguageProvider><AuthProvider>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
         <AnimatedSplashOverlay />
         <Stack screenOptions={{ headerShown: false }}>
@@ -49,7 +50,7 @@ function RootLayout() {
           <Stack.Screen name="admin" />
         </Stack>
       </ThemeProvider>
-    </AuthProvider>
+    </AuthProvider></LanguageProvider>
   );
 }
 
