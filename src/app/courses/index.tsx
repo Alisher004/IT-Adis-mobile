@@ -186,7 +186,7 @@ export default function CoursesScreen() {
                   : status === "approved" ? { label: "Ырасталды (Төлөндү)", color: "#1D4ED8", background: "#DBEAFE" }
                     : { label: "Кулпуланган", color: "#BE123C", background: "#FFE4E6" };
               const action = status === "free" ? "Көрүү →" : status === "pending" ? "Статус →" : status === "approved" ? "Окуу →" : "Жазылуу →";
-              const lessonCount = course.lessons?.length ?? 0;
+              const lessonCount = course.lesson_count ?? course.lessons?.length ?? 0;
               return (
                 <AppCard key={course.id} style={{ backgroundColor: colors.card, borderColor: colors.border }}>
                   <View style={styles.imageFrame}>

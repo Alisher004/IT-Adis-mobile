@@ -16,11 +16,12 @@ import { useAuth } from "@/features/authentication/AuthProvider";
 import {
   enrollInCourse,
   getCourseById,
+  getCourseLessonTitles,
   getEnrollmentForCourse,
   getMyCoursePaymentRequest,
   submitCoursePaymentRequest,
 } from "@/features/courses/services/course.service";
-import type { Course, CoursePaymentRequest } from "@/features/courses/types/course.types";
+import type { Course, CoursePaymentRequest, LessonOutline } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 
 export default function CourseDetailScreen() {
@@ -28,6 +29,7 @@ export default function CourseDetailScreen() {
   const { session, profile } = useAuth();
   const isDark = useColorScheme() === "dark";
   const [course, setCourse] = useState<Course | null>(null);
+  const [lessonTitles, setLessonTitles] = useState<LessonOutline[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +43,12 @@ export default function CourseDetailScreen() {
     setLoading(true);
     setError(null);
     try {
-      const courseData = await getCourseById(courseId);
+      const [courseData, lessonRows] = await Promise.all([
+        getCourseById(courseId),
+        getCourseLessonTitles(courseId),
+      ]);
       setCourse(courseData);
+      setLessonTitles(lessonRows);
       if (profile?.role === "student" && courseData) {
         const [requestData, enrollmentData] = await Promise.all([
           getMyCoursePaymentRequest(profile.id, courseId),
@@ -201,12 +207,17 @@ export default function CourseDetailScreen() {
               </View>
             </View>
 
-            <Text style={[styles.lessonsTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>Сабактар ({course.lessons?.length ?? 0})</Text>
-            {course.lessons?.length ? [...course.lessons].sort((a, b) => a.sort_order - b.sort_order).map((lesson, index) => <View key={lesson.id} style={styles.lessonRow}>
+            <Text style={[styles.lessonsTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>Сабактар ({lessonTitles.length})</Text>
+            {lessonTitles.length ? lessonTitles.map((lesson, index) => {
+              const canOpenLesson = profile?.role === "admin"
+                || (profile?.role === "teacher" && profile.id === course.teacher_id)
+                || (profile?.role === "student" && enrolled);
+              return <Pressable key={lesson.id} accessibilityRole="button" disabled={!canOpenLesson} onPress={() => router.push({ pathname: "/lesson/[id]", params: { id: lesson.id } } as never)} style={[styles.lessonRow, !canOpenLesson && styles.lockedLesson]}>
               <Text style={[styles.lessonIndex, { color: isDark ? "#94A3B8" : "#64748B" }]}>{index + 1}.</Text>
-              <View style={styles.lessonCopy}><Text style={[styles.lessonTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>{lesson.title}</Text>{lesson.description ? <Text style={styles.lessonDescription}>{lesson.description}</Text> : null}</View>
-              <Text style={styles.lessonDuration}>{lesson.duration_minutes} мүн</Text>
-            </View>) : <Text style={styles.lessonDescription}>Сабактар азырынча кошула элек.</Text>}
+              <View style={styles.lessonCopy}><Text style={[styles.lessonTitle, { color: isDark ? "#F8FAFC" : "#0F172A" }]}>{lesson.title}</Text></View>
+              <Text style={styles.lessonDuration}>{canOpenLesson ? "Ачуу" : "Кулпуланган"}</Text>
+            </Pressable>;
+            }) : <Text style={styles.lessonDescription}>Сабактар азырынча кошула элек.</Text>}
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {success ? <Text style={styles.success}>{success}</Text> : null}
@@ -300,5 +311,6 @@ const styles = StyleSheet.create({
   lessonsTitle: { marginTop: 24, marginBottom: 8, fontSize: 18, fontWeight: "900" },
   lessonRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
   lessonIndex: { fontWeight: "800" }, lessonCopy: { flex: 1 }, lessonTitle: { fontWeight: "700" }, lessonDescription: { color: "#64748B", marginTop: 3, lineHeight: 19 }, lessonDuration: { color: "#64748B", fontSize: 12 },
+  lockedLesson: { opacity: 0.72 },
   empty: { textAlign: "center", paddingVertical: 24 },
 });

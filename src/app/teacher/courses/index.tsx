@@ -1,6 +1,8 @@
+import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   StyleSheet,
   Text,
   useColorScheme,
@@ -76,6 +78,16 @@ export default function TeacherCoursesScreen() {
               >
                 {course.level} • {course.duration_months} ай • {course.status}
               </Text>
+              <Pressable
+                accessibilityRole="button"
+                style={styles.manageButton}
+                onPress={() => router.push({
+                  pathname: "/teacher/courses/[courseId]/lessons",
+                  params: { courseId: course.id },
+                } as never)}
+              >
+                <Text style={styles.manageButtonText}>Сабактарды башкаруу</Text>
+              </Pressable>
             </AppCard>
           ))
         )}
@@ -89,4 +101,6 @@ const styles = StyleSheet.create({
   empty: { textAlign: "center", paddingVertical: 24 },
   title: { fontSize: 18, fontWeight: "900" },
   detail: { marginTop: 8 },
+  manageButton: { minHeight: 42, marginTop: 12, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: "#2563EB" },
+  manageButtonText: { color: "#FFFFFF", fontWeight: "800" },
 });
