@@ -9,8 +9,13 @@ const items = [
   { path: "/admin", key: "dashboard", icon: "⌂" },
   { path: "/admin/users", key: "users", icon: "◉" },
   { path: "/admin/courses", key: "courses", icon: "▤" },
+  { path: "/admin/content", key: "content", icon: "▶" },
+  { path: "/admin/assignments", key: "assignments", icon: "✓" },
   { path: "/admin/payments", key: "applications", icon: "₸" },
+  { path: "/admin/news", key: "news", icon: "▣" },
+  { path: "/admin/support", key: "support", icon: "?" },
   { path: "/admin/settings", key: "settings", icon: "⚙" },
+  { path: "/admin/audit", key: "audit", icon: "◷" },
 ];
 
 export default function AdminLayout() {
