@@ -78,6 +78,11 @@ export default function HomeScreen() {
                 </Text>
               </Pressable>
             </Link>
+            <Link href={"/support" as never} asChild>
+              <Pressable style={styles.secondaryButton}>
+                <Text style={[styles.secondaryText, { color: isDark ? "#F8FAFC" : "#2563EB" }]}>Колдоо жана пикир</Text>
+              </Pressable>
+            </Link>
           </View>
         </View>
 

@@ -54,3 +54,44 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## IT-Adis Mobile Setup
+
+This project targets Android and iOS using Expo SDK 58, React Native, TypeScript, Expo Router, and Supabase. Use Node.js 22.13 or newer and npm.
+
+```powershell
+npm install
+Copy-Item .env.development.example .env.local
+```
+
+Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then start Metro with `npm run start`. Use `npm run android` or `npm run ios` to open a local emulator/simulator. iOS local builds require macOS and Xcode; EAS cloud builds can build iOS from Windows.
+
+The EAS `development`, `staging`, and `production` profiles use EAS environments `development`, `preview`, and `production`. Configure each environment with its own public Supabase URL and publishable key, plus `EXPO_PUBLIC_PRIVACY_POLICY_URL` and `EXPO_PUBLIC_ACCOUNT_DELETION_URL` for the published legal pages. Local `.env` files are ignored by Git.
+
+The app validates public Supabase values before client initialization and persists native sessions using `expo-secure-store`. The auth, PostgreSQL, Storage, Realtime, and Edge Functions foundations are under `src/lib` and `src/features/authentication/services`. Existing schema migrations are in `supabase/migrations`; no new database tables are assumed.
+
+Never include Supabase `service_role` keys, passwords, access tokens, or other private secrets in `EXPO_PUBLIC_` variables. Privileged operations belong in Supabase Edge Functions.
+
+### Apply Supabase changes
+
+The project already owns `public.profiles` and `public.handle_new_user()`. Do not paste an alternate `CREATE TABLE profiles` script into the SQL Editor: this app uses `first_name`, `last_name`, `email`, `is_active`, and the `app_role` enum. Use the ordered migrations so the parent role and signup trigger stay compatible with that schema.
+
+After installing the Supabase CLI and authenticating to the intended Supabase account, link the project and apply migrations, then deploy the staff-account function:
+
+```powershell
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db push
+supabase functions deploy admin-create-user
+supabase functions deploy admin-delete-user
+```
+
+`admin-create-user` verifies the caller's active admin profile server-side before it can create a teacher or admin. Student and parent self-signup roles are sanitized by the database trigger.
+
+```bash
+npm run lint
+npx tsc --noEmit
+npx expo install --check
+npx expo config --type public
+npx expo-doctor
+```

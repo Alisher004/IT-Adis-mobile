@@ -75,5 +75,17 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Account created but staff role assignment failed; account was removed" }, 500);
   }
 
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    actor_id: authData.user.id,
+    action: "INSERT",
+    entity: "profiles",
+    entity_id: created.user.id,
+    after_data: { id: created.user.id, email, first_name: firstName, last_name: lastName, role },
+  });
+  if (auditError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return jsonResponse({ error: "Account audit failed; the new account was removed" }, 500);
+  }
+
   return jsonResponse({ id: created.user.id, email, role });
 });

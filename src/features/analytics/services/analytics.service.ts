@@ -35,3 +35,31 @@ export async function getAdminAnalytics(options: {
   if (error) throw error;
   return data as AdminAnalytics;
 }
+
+export interface AdminOverviewStats {
+  students: number;
+  teachers: number;
+  activeCourses: number;
+  newApplications: number;
+  confirmedPayments: number;
+}
+
+export async function getAdminOverviewStats(): Promise<AdminOverviewStats> {
+  const [students, teachers, activeCourses, applications, payments] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "teacher"),
+    supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("course_payment_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("payments").select("id", { count: "exact", head: true }).eq("status", "completed"),
+  ]);
+  for (const result of [students, teachers, activeCourses, applications, payments]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    students: students.count ?? 0,
+    teachers: teachers.count ?? 0,
+    activeCourses: activeCourses.count ?? 0,
+    newApplications: applications.count ?? 0,
+    confirmedPayments: payments.count ?? 0,
+  };
+}
