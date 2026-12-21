@@ -1,22 +1,16 @@
 {
   "expo": {
-    "name": "IT-ADIS",
-    "slug": "IT-ADIS",
-    "description": "Практикалык IT курстары, тапшырмалар жана сертификаттар.",
-    "platforms": ["ios", "android"],
+    "name": "teacher",
+    "slug": "teacher",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "itadis",
+    "scheme": "teacher",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.itadis.mobile",
-      "buildNumber": "1",
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/expo.icon"
     },
     "android": {
-      "package": "com.itadis.mobile",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -25,6 +19,10 @@
       },
       "predictiveBackGestureEnabled": false
     },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
     "plugins": [
       "expo-router",
       [
@@ -32,30 +30,13 @@
         {
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160,
-          "resizeMode": "contain"
+          "imageWidth": 76
         }
-      ],
-      "expo-sharing",
-      "expo-secure-store"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    },
-    "extra": {
-      "privacyPolicyUrl": "https://it-adis-app.netlify.app/privacy-policy.html",
-      "accountDeletionUrl": "https://it-adis-app.netlify.app/delete-account.html",
-      "appEnvironment": "development",
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
-      "eas": {
-        "projectId": "0fa89574-0eaf-4beb-be63-8e5abe3443f7"
-      }
-    },
-    "owner": "anaralievaktan"
+    }
   }
 }
