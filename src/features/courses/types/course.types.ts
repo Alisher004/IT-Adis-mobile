@@ -12,8 +12,16 @@ export interface Course {
   status: "draft" | "active" | "published" | "archived";
   teacher_id: string | null;
   teacher?: { id: string; first_name: string; last_name: string; avatar_url: string | null } | null;
-  lessons?: Lesson[];
+  lessons?: Pick<Lesson, "id">[];
+  lesson_count?: number;
   created_at: string;
+}
+
+export interface LessonOutline {
+  id: string;
+  course_id: string;
+  title: string;
+  order: number;
 }
 
 export interface Lesson {
@@ -22,9 +30,13 @@ export interface Lesson {
   module_id: string;
   title: string;
   description: string | null;
+  content: string | null;
+  video_url: string | null;
+  youtube_url: string | null;
   duration_minutes: number;
   sort_order: number;
   is_free: boolean;
+  created_at: string;
 }
 
 export interface Enrollment {

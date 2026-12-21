@@ -4,14 +4,18 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInpu
 import { AppCard } from "@/components/layout/AppCard";
 import { AppScreen } from "@/components/layout/AppScreen";
 import { RoleGuard } from "@/components/layout/RoleGuard";
-import { getAdminCourses } from "@/features/courses/services/course.service";
+import {
+  getAdminCourses,
+  moveCourseLesson,
+} from "@/features/courses/services/course.service";
+import { normalizeYouTubeUrl } from "@/features/courses/utils/youtube";
 import type { Course } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 import { supabase } from "@/lib/supabase";
 
 type ModuleRow = { id: string; title: string; description: string | null; sort_order: number };
-type LessonRow = { id: string; module_id: string; title: string; description: string | null; content: string | null; video_url: string | null; duration_minutes: number; sort_order: number; is_free: boolean };
-const emptyLesson = { title: "", description: "", content: "", video_url: "", duration: "0", is_free: false };
+type LessonRow = { id: string; module_id: string; title: string; description: string | null; content: string | null; video_url: string | null; youtube_url: string | null; duration_minutes: number; sort_order: number; is_free: boolean };
+const emptyLesson = { title: "", description: "", content: "", video_url: "", youtube_url: "", duration: "0", is_free: false };
 
 function ContentEditor() {
   const dark = useColorScheme() === "dark";
@@ -39,7 +43,7 @@ function ContentEditor() {
     if (!courseId) { setModules([]); setLessons([]); return; }
     const [moduleResult, lessonResult] = await Promise.all([
       supabase.from("course_modules").select("id,title,description,sort_order").eq("course_id", courseId).order("sort_order"),
-      supabase.from("lessons").select("id,module_id,title,description,content,video_url,duration_minutes,sort_order,is_free").eq("course_id", courseId).order("sort_order"),
+      supabase.from("lessons").select("id,module_id,title,description,content,video_url,youtube_url,duration_minutes,sort_order,is_free").eq("course_id", courseId).order("sort_order").order("created_at").order("id"),
     ]);
     if (moduleResult.error) throw moduleResult.error;
     if (lessonResult.error) throw lessonResult.error;
@@ -60,7 +64,7 @@ function ContentEditor() {
 
   function editLesson(row: LessonRow) {
     setEditingId(row.id); setModuleId(row.module_id);
-    setLesson({ title: row.title, description: row.description ?? "", content: row.content ?? "", video_url: row.video_url ?? "", duration: String(row.duration_minutes), is_free: row.is_free });
+    setLesson({ title: row.title, description: row.description ?? "", content: row.content ?? "", video_url: row.video_url ?? "", youtube_url: row.youtube_url ?? "", duration: String(row.duration_minutes), is_free: row.is_free });
   }
 
   function resetLesson() { setEditingId(null); setLesson(emptyLesson); }
@@ -82,9 +86,16 @@ function ContentEditor() {
     if (!courseId || !moduleId || !lesson.title.trim() || !Number.isFinite(Number(lesson.duration)) || Number(lesson.duration) < 0) {
       setError("Модулду, сабактын атын жана туура узактыгын толтуруңуз."); return;
     }
+    const youtubeUrl = lesson.youtube_url.trim()
+      ? normalizeYouTubeUrl(lesson.youtube_url)
+      : null;
+    if (lesson.youtube_url.trim() && !youtubeUrl) {
+      setError("Жарактуу YouTube шилтемесин киргизиңиз.");
+      return;
+    }
     setError(""); setNotice(""); setSaving(true);
     try {
-      const values = { course_id: courseId, module_id: moduleId, title: lesson.title.trim(), description: lesson.description.trim() || null, content: lesson.content.trim() || null, video_url: lesson.video_url.trim() || null, duration_minutes: Number(lesson.duration), is_free: lesson.is_free };
+      const values = { course_id: courseId, module_id: moduleId, title: lesson.title.trim(), description: lesson.description.trim() || null, content: lesson.content.trim() || null, video_url: lesson.video_url.trim() || null, youtube_url: youtubeUrl, duration_minutes: Number(lesson.duration), is_free: lesson.is_free };
       const result = editingId ? await supabase.from("lessons").update(values).eq("id", editingId) : await supabase.from("lessons").insert({ ...values, sort_order: lessons.length });
       if (result.error) throw result.error;
       setNotice(editingId ? "Сабак өзгөртүлдү." : "Сабак кошулду."); resetLesson(); await loadContent();
@@ -97,6 +108,16 @@ function ContentEditor() {
       { text: "Жок", style: "cancel" },
       { text: "Өчүрүү", style: "destructive", onPress: () => { void (async () => { const { error: deleteError } = await supabase.from("lessons").delete().eq("id", row.id); if (deleteError) setError(deleteError.message); else await loadContent(); })(); } },
     ]);
+  }
+
+  async function moveLesson(row: LessonRow, direction: -1 | 1) {
+    setError("");
+    try {
+      await moveCourseLesson(row.id, direction);
+      await loadContent();
+    } catch (moveError) {
+      setError(moveError instanceof Error ? moveError.message : "Сабактын ирети өзгөргөн жок.");
+    }
   }
 
   function deleteModule(row: ModuleRow) {
@@ -116,7 +137,8 @@ function ContentEditor() {
       <AppCard><Text style={[styles.heading, { color }]}>{editingId ? "Сабакты өзгөртүү" : "Сабак же видео кошуу"}</Text>
         <TextInput value={lesson.title} onChangeText={(v) => setLesson((s) => ({ ...s, title: v }))} placeholder="Сабактын аты" style={[styles.input, { color }]} />
         <TextInput value={lesson.description} onChangeText={(v) => setLesson((s) => ({ ...s, description: v }))} placeholder="Кыскача сүрөттөмө" style={[styles.input, { color }]} />
-        <TextInput value={lesson.video_url} onChangeText={(v) => setLesson((s) => ({ ...s, video_url: v }))} placeholder="Видео URL (YouTube, Vimeo же storage)" autoCapitalize="none" keyboardType="url" style={[styles.input, { color }]} />
+        <TextInput value={lesson.youtube_url} onChangeText={(v) => setLesson((s) => ({ ...s, youtube_url: v }))} placeholder="YouTube шилтемеси" autoCapitalize="none" keyboardType="url" style={[styles.input, { color }]} />
+        <TextInput value={lesson.video_url} onChangeText={(v) => setLesson((s) => ({ ...s, video_url: v }))} placeholder="Кошумча видео URL (legacy)" autoCapitalize="none" keyboardType="url" style={[styles.input, { color }]} />
         <TextInput value={lesson.content} onChangeText={(v) => setLesson((s) => ({ ...s, content: v }))} placeholder="Тексттик материал" multiline style={[styles.input, styles.textarea, { color }]} />
         <TextInput value={lesson.duration} onChangeText={(v) => setLesson((s) => ({ ...s, duration: v }))} placeholder="Мүнөт" keyboardType="number-pad" style={[styles.input, { color }]} />
         <View style={styles.switchRow}><Text style={{ color }}>Акысыз сабак</Text><Switch value={lesson.is_free} onValueChange={(v) => setLesson((s) => ({ ...s, is_free: v }))} /></View>
@@ -124,7 +146,7 @@ function ContentEditor() {
         <View style={styles.row}><Pressable disabled={saving} style={[styles.smallButton, saving && styles.disabled]} onPress={() => void saveLesson()}><Text style={styles.buttonText}>{saving ? "Сакталууда…" : editingId ? "Өзгөртүүнү сактоо" : "Сабак кошуу"}</Text></Pressable>{editingId ? <Pressable style={styles.cancel} onPress={resetLesson}><Text style={{ color }}>Жокко чыгаруу</Text></Pressable> : null}</View>
       </AppCard>
       <Text style={[styles.heading, { color }]}>Сабактар</Text>
-      {lessons.map((row) => <AppCard key={row.id}><Text style={[styles.lessonTitle, { color }]}>{row.title}</Text><Text style={styles.detail}>{modules.find((m) => m.id === row.module_id)?.title ?? "Модулсуз"} · {row.duration_minutes} мүн · {row.is_free ? "Акысыз" : "Курс материалы"}</Text>{row.video_url ? <Text numberOfLines={1} style={styles.detail}>{row.video_url}</Text> : null}<View style={styles.row}><Pressable style={styles.smallButton} onPress={() => editLesson(row)}><Text style={styles.buttonText}>Түзөтүү</Text></Pressable><Pressable style={[styles.smallButton, styles.danger]} onPress={() => deleteLesson(row)}><Text style={styles.buttonText}>Өчүрүү</Text></Pressable></View></AppCard>)}
+      {lessons.map((row, index) => <AppCard key={row.id}><Text style={[styles.lessonTitle, { color }]}>{row.title}</Text><Text style={styles.detail}>{modules.find((m) => m.id === row.module_id)?.title ?? "Модулсуз"} · {row.duration_minutes} мүн · {row.is_free ? "Акысыз" : "Курс материалы"} · #{index + 1}</Text>{row.youtube_url ? <Text numberOfLines={1} style={styles.detail}>{row.youtube_url}</Text> : row.video_url ? <Text numberOfLines={1} style={styles.detail}>{row.video_url}</Text> : null}<View style={styles.row}><Pressable accessibilityLabel="Сабакты өйдө жылдыруу" disabled={index === 0} style={[styles.smallButton, index === 0 && styles.disabled]} onPress={() => void moveLesson(row, -1)}><Text style={styles.buttonText}>↑</Text></Pressable><Pressable accessibilityLabel="Сабакты ылдый жылдыруу" disabled={index === lessons.length - 1} style={[styles.smallButton, index === lessons.length - 1 && styles.disabled]} onPress={() => void moveLesson(row, 1)}><Text style={styles.buttonText}>↓</Text></Pressable><Pressable style={styles.smallButton} onPress={() => editLesson(row)}><Text style={styles.buttonText}>Түзөтүү</Text></Pressable><Pressable style={[styles.smallButton, styles.danger]} onPress={() => deleteLesson(row)}><Text style={styles.buttonText}>Өчүрүү</Text></Pressable></View></AppCard>)}
     </>}
   </AppScreen>;
 }

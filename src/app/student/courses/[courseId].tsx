@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -18,27 +17,22 @@ import {
   completeLesson,
   getCourseById,
   getCourseLessons,
+  getCourseLessonTitles,
   getEnrollmentForCourse,
   getLessonProgress,
 } from "@/features/courses/services/course.service";
+import type { Lesson, LessonOutline } from "@/features/courses/types/course.types";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
-
-interface LessonRow {
-  id: string;
-  title: string;
-  description: string | null;
-  is_free: boolean;
-  duration_minutes: number;
-}
 
 export default function StudentCourseLessonsScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const { profile } = useAuth();
   const isDark = useColorScheme() === "dark";
-  const [lessons, setLessons] = useState<LessonRow[]>([]);
+  const [lessons, setLessons] = useState<(Lesson | LessonOutline)[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [hasAccess, setHasAccess] = useState(false);
 
   useEffect(() => {
     const studentId = profile?.id;
@@ -50,28 +44,29 @@ export default function StudentCourseLessonsScreen() {
       setLoading(true);
       setAccessError(null);
       try {
-        const course = await getCourseById(courseId);
-        if (course && Number(course.price) > 0) {
-          const enrollment = await getEnrollmentForCourse(authenticatedStudentId, courseId);
-          if (!enrollment) {
-            setAccessError("Бул акы төлөнүүчү курстун сабактары төлөм ырасталгандан кийин ачылат.");
-            Alert.alert("Сабактар жабык", "Бул курска enrollment жок. Адегенде курс барагынан төлөм өтүнмөсүн бериңиз.");
-            setTimeout(() => router.replace({ pathname: "/courses/[courseId]", params: { courseId } } as never), 1800);
-            return;
-          }
+        await getCourseById(courseId);
+        const enrollment = await getEnrollmentForCourse(authenticatedStudentId, courseId);
+        const hasEnrollment = Boolean(enrollment);
+        setHasAccess(hasEnrollment);
+
+        if (!hasEnrollment) {
+          setLessons(await getCourseLessonTitles(courseId));
+          setCompleted([]);
+          return;
         }
+
         const [lessonRows, progressRows] = await Promise.all([
           getCourseLessons(courseId),
           getLessonProgress(authenticatedStudentId, courseId),
         ]);
-        setLessons(lessonRows as LessonRow[]);
+        setLessons(lessonRows);
         setCompleted(
           (progressRows as { lesson_id: string; is_completed: boolean }[])
             .filter((row) => row.is_completed)
             .map((row) => row.lesson_id),
         );
-      } catch {
-        setAccessError("Сабактарды жүктөө мүмкүн болгон жок.");
+      } catch (loadError) {
+        setAccessError(loadError instanceof Error ? loadError.message : "Сабактарды жүктөө мүмкүн болгон жок.");
       } finally {
         setLoading(false);
       }
@@ -81,10 +76,14 @@ export default function StudentCourseLessonsScreen() {
 
   async function complete(id: string) {
     if (!profile?.id) return;
-    await completeLesson(profile.id, id);
-    setCompleted((current) =>
-      current.includes(id) ? current : [...current, id],
-    );
+    try {
+      await completeLesson(profile.id, id);
+      setCompleted((current) =>
+        current.includes(id) ? current : [...current, id],
+      );
+    } catch (completionError) {
+      setAccessError(completionError instanceof Error ? completionError.message : "Сабак аяктаган жок.");
+    }
   }
 
   return (
@@ -114,9 +113,23 @@ export default function StudentCourseLessonsScreen() {
             </Text>
           </AppCard>
         ) : (
-          lessons.map((lesson) => (
+          <>
+            {!hasAccess ? (
+              <AppCard>
+                <Text style={styles.detail}>Сабактардын аталыштары гана көрүнөт. Толук маалымат жана видео үчүн курска катталыңыз.</Text>
+                <Pressable style={styles.button} onPress={() => router.push({ pathname: "/courses/[courseId]", params: { courseId } } as never)}>
+                  <Text style={styles.buttonText}>Курска өтүү</Text>
+                </Pressable>
+              </AppCard>
+            ) : null}
+            {lessons.map((lesson) => (
             <AppCard key={lesson.id}>
-              <Text
+              <Pressable
+                accessibilityRole={hasAccess ? "button" : undefined}
+                disabled={!hasAccess}
+                onPress={() => router.push({ pathname: "/lesson/[id]", params: { id: lesson.id } } as never)}
+              >
+                <Text
                 style={[
                   styles.title,
                   { color: isDark ? "#F8FAFC" : "#0F172A" },
@@ -124,36 +137,32 @@ export default function StudentCourseLessonsScreen() {
               >
                 {lesson.title}
               </Text>
-              <Text
-                style={[
-                  styles.detail,
-                  { color: isDark ? "#94A3B8" : "#64748B" },
-                ]}
-              >
-                {lesson.description ?? "Сабак сүрөттөлүшү жок."}
-              </Text>
-              <Text
-                style={[
-                  styles.detail,
-                  { color: isDark ? "#94A3B8" : "#64748B" },
-                ]}
-              >
-                {lesson.duration_minutes} мүнөт
-              </Text>
-              <Pressable
-                disabled={completed.includes(lesson.id)}
-                style={[
-                  styles.button,
-                  completed.includes(lesson.id) && styles.completed,
-                ]}
-                onPress={() => void complete(lesson.id)}
-              >
-                <Text style={styles.buttonText}>
-                  {completed.includes(lesson.id) ? "Аяктады" : "Сабакты аяктоо"}
-                </Text>
               </Pressable>
+              {hasAccess && "sort_order" in lesson ? (
+                <>
+                  <Text style={[styles.detail, { color: isDark ? "#94A3B8" : "#64748B" }]}>
+                    {lesson.description ?? "Сабак сүрөттөлүшү жок."}
+                  </Text>
+                  <Text style={[styles.detail, { color: isDark ? "#94A3B8" : "#64748B" }]}>
+                    {lesson.duration_minutes} мүнөт
+                  </Text>
+                  <Pressable
+                    disabled={completed.includes(lesson.id)}
+                    style={[
+                      styles.button,
+                      completed.includes(lesson.id) && styles.completed,
+                    ]}
+                    onPress={() => void complete(lesson.id)}
+                  >
+                    <Text style={styles.buttonText}>
+                      {completed.includes(lesson.id) ? "Аяктады" : "Сабакты аяктоо"}
+                    </Text>
+                  </Pressable>
+                </>
+              ) : null}
             </AppCard>
-          ))
+            ))}
+          </>
         )}
       </AppScreen>
     </RoleGuard>

@@ -1,4 +1,4 @@
-import type { Course, CoursePaymentRequest, Enrollment } from "@/features/courses/types/course.types";
+import type { Course, CoursePaymentRequest, Enrollment, Lesson, LessonOutline } from "@/features/courses/types/course.types";
 import { File } from "expo-file-system";
 
 import { supabase } from "@/lib/supabase";
@@ -14,20 +14,37 @@ export interface AssignmentAttachment {
 const MAX_ASSIGNMENT_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
 export async function getPublishedCourses(filters: { search?: string; category?: string; maxPrice?: number } = {}): Promise<Course[]> {
-  let query = supabase.from("courses").select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url), lessons(id)").eq("status", "active").order("created_at", { ascending: false });
+  let query = supabase.from("courses").select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url)").eq("status", "active").order("created_at", { ascending: false });
   if (filters.category) query = query.eq("category", filters.category);
   if (filters.maxPrice !== undefined) query = query.lte("price", filters.maxPrice);
   if (filters.search?.trim()) query = query.ilike("title", `%${filters.search.trim()}%`);
   const { data, error } = await query;
 
   if (error) throw error;
-  return (data ?? []) as Course[];
+  const courses = (data ?? []) as Course[];
+  if (courses.length === 0) return courses;
+
+  const { data: counts, error: countError } = await supabase.rpc("get_course_lesson_counts", {
+    p_course_ids: courses.map((course) => course.id),
+  });
+  if (countError) throw countError;
+
+  const countByCourseId = new Map(
+    ((counts ?? []) as { course_id: string; lesson_count: number }[]).map((row) => [
+      row.course_id,
+      row.lesson_count,
+    ]),
+  );
+  return courses.map((course) => ({
+    ...course,
+    lesson_count: countByCourseId.get(course.id) ?? 0,
+  }));
 }
 
 export async function getCourseById(courseId: string): Promise<Course | null> {
   const { data, error } = await supabase
     .from("courses")
-    .select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url), lessons(id,course_id,module_id,title,description,duration_minutes,sort_order,is_free)")
+    .select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url)")
     .eq("id", courseId)
     .eq("status", "active")
     .maybeSingle();
@@ -255,12 +272,102 @@ export async function reviewSubmission(
 export async function getCourseLessons(courseId: string) {
   const { data, error } = await supabase
     .from("lessons")
-    .select("*, course_modules(title)")
+    .select("id,course_id,module_id,title,description,content,video_url,youtube_url,duration_minutes,sort_order,is_free,created_at")
     .eq("course_id", courseId)
-    .order("sort_order", { ascending: true });
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as Lesson[];
+}
+
+export async function getCourseLessonTitles(courseId: string): Promise<LessonOutline[]> {
+  const { data, error } = await supabase.rpc("get_course_lesson_titles", {
+    p_course_id: courseId,
+  });
+
+  if (error) throw error;
+  return ((data ?? []) as LessonOutline[]).sort(
+    (left, right) => left.order - right.order || left.id.localeCompare(right.id),
+  );
+}
+
+export async function getCourseLessonModules(courseId: string) {
+  const { data, error } = await supabase
+    .from("course_modules")
+    .select("id,title,sort_order,created_at")
+    .eq("course_id", courseId)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
 
   if (error) throw error;
   return data ?? [];
+}
+
+export async function ensureCourseLessonModule(courseId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("ensure_course_lesson_module", {
+    p_course_id: courseId,
+  });
+
+  if (error) throw error;
+  if (typeof data !== "string") {
+    throw new Error("Сабак модулун түзүү мүмкүн болгон жок.");
+  }
+  return data;
+}
+
+export async function getLessonById(lessonId: string): Promise<Lesson | null> {
+  const { data, error } = await supabase
+    .from("lessons")
+    .select("id,course_id,module_id,title,description,content,video_url,youtube_url,duration_minutes,sort_order,is_free,created_at")
+    .eq("id", lessonId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as Lesson | null;
+}
+
+export async function saveCourseLesson(
+  lesson: Omit<Lesson, "id" | "created_at" | "sort_order">,
+  lessonId?: string,
+): Promise<void> {
+  if (lessonId) {
+    const { error } = await supabase.from("lessons").update(lesson).eq("id", lessonId);
+    if (error) throw error;
+    return;
+  }
+
+  const { data: lastLesson, error: orderError } = await supabase
+    .from("lessons")
+    .select("sort_order")
+    .eq("course_id", lesson.course_id)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (orderError) throw orderError;
+  const { error } = await supabase.from("lessons").insert({
+    ...lesson,
+    sort_order: (lastLesson?.sort_order ?? -1) + 1,
+  });
+  if (error) throw error;
+}
+
+export async function deleteCourseLesson(lessonId: string): Promise<void> {
+  const { error } = await supabase.from("lessons").delete().eq("id", lessonId);
+  if (error) throw error;
+}
+
+export async function moveCourseLesson(
+  lessonId: string,
+  direction: -1 | 1,
+): Promise<void> {
+  const { error } = await supabase.rpc("move_course_lesson", {
+    p_lesson_id: lessonId,
+    p_direction: direction,
+  });
+  if (error) throw error;
 }
 
 export async function getLessonProgress(studentId: string, courseId: string) {
@@ -270,8 +377,8 @@ export async function getLessonProgress(studentId: string, courseId: string) {
     .eq("student_id", studentId)
     .in(
       "lesson_id",
-      (await getCourseLessons(courseId)).map(
-        (lesson: { id: string }) => lesson.id,
+      (await getCourseLessonTitles(courseId)).map(
+        (lesson) => lesson.id,
       ),
     );
 
