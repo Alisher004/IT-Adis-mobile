@@ -1,33 +1,32 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, spacing } from '../theme';
 
-import { useTheme } from '../theme/ThemeProvider';
-import { radius, spacing, touchTarget } from '../theme/tokens';
-import { Text } from './Text';
-
-type Props<T extends string> = {
+export interface SegmentOption<T extends string> {
+  value: T;
   label: string;
-  options: readonly { value: T; label: string }[];
+  activeColor?: string;
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
-};
-
-export function SegmentedControl<T extends string>({ label, options, value, onChange }: Props<T>) {
-  const { colors } = useTheme();
+}) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
-      {options.map((option) => {
-        const selected = option.value === value;
+    <View style={styles.track}>
+      {options.map((o) => {
+        const active = o.value === value;
         return (
           <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
-            onPress={() => onChange(option.value)}
-            style={[styles.item, selected && { backgroundColor: colors.primary }]}
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, active && { backgroundColor: o.activeColor ?? colors.accent }]}
           >
-            <Text variant="label" style={[styles.text, { color: selected ? colors.onPrimary : colors.text }]}>
-              {option.label}
-            </Text>
+            <Text style={[styles.label, active && styles.activeLabel]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -36,7 +35,16 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
-  item: { flex: 1, minHeight: touchTarget, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-  text: { textAlign: 'center' },
+  track: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xs,
+    gap: spacing.xs,
+  },
+  segment: { flex: 1, paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center' },
+  label: { color: colors.textMuted, fontWeight: '700', fontSize: 14 },
+  activeLabel: { color: colors.accentText },
 });

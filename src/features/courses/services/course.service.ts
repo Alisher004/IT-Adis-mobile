@@ -1,4 +1,4 @@
-import type { Course, Enrollment } from "@/features/courses/types/course.types";
+import type { Course, CoursePaymentRequest, Enrollment } from "@/features/courses/types/course.types";
 import { File } from "expo-file-system";
 
 import { supabase } from "@/lib/supabase";
@@ -14,7 +14,7 @@ export interface AssignmentAttachment {
 const MAX_ASSIGNMENT_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
 export async function getPublishedCourses(filters: { search?: string; category?: string; maxPrice?: number } = {}): Promise<Course[]> {
-  let query = supabase.from("courses").select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url)").eq("status", "active").order("created_at", { ascending: false });
+  let query = supabase.from("courses").select("*, teacher:profiles!courses_teacher_id_fkey(id,first_name,last_name,avatar_url), lessons(id)").eq("status", "active").order("created_at", { ascending: false });
   if (filters.category) query = query.eq("category", filters.category);
   if (filters.maxPrice !== undefined) query = query.lte("price", filters.maxPrice);
   if (filters.search?.trim()) query = query.ilike("title", `%${filters.search.trim()}%`);
@@ -87,6 +87,73 @@ export async function enrollInCourse(
   });
 
   if (error) throw error;
+}
+
+export async function getEnrollmentForCourse(studentId: string, courseId: string) {
+  const { data, error } = await supabase
+    .from("enrollments")
+    .select("id,status,course_id")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .in("status", ["active", "completed"])
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function getMyCoursePaymentRequest(studentId: string, courseId: string) {
+  const { data, error } = await supabase
+    .from("course_payment_requests")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data as CoursePaymentRequest | null;
+}
+
+export async function getMyCoursePaymentRequests(studentId: string) {
+  const { data, error } = await supabase
+    .from("course_payment_requests")
+    .select("*, courses(id,title,price)")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as CoursePaymentRequest[];
+}
+
+export async function submitCoursePaymentRequest(courseId: string, receiptUrl: string) {
+  const { data, error } = await supabase.rpc("submit_course_payment_request", {
+    p_course_id: courseId,
+    p_receipt_url: receiptUrl.trim() || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function getAdminCoursePaymentRequests() {
+  const { data, error } = await supabase
+    .from("course_payment_requests")
+    .select("*, courses(id,title,price), profiles!course_payment_requests_student_id_fkey(id,first_name,last_name,email)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as CoursePaymentRequest[];
+}
+
+export async function reviewCoursePaymentRequest(
+  requestId: string,
+  decision: "approved" | "rejected",
+  adminNote: string,
+) {
+  const { data, error } = await supabase.rpc("review_course_payment_request", {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_admin_note: adminNote.trim() || null,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function getTeacherCourses(teacherId: string): Promise<Course[]> {

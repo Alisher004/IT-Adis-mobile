@@ -1,47 +1,26 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-
-import { AuthProvider } from '../auth/AuthProvider';
-import { ItemsProvider } from '../data/ItemsProvider';
-import { I18nProvider } from '../i18n/I18nProvider';
-import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
-
-function Navigation() {
-  const { colors, isDark } = useTheme();
-  const base = isDark ? DarkTheme : DefaultTheme;
-  const navigationTheme = {
-    ...base,
-    colors: {
-      ...base.colors,
-      primary: colors.primary,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.text,
-      border: colors.border,
-    },
-  };
-
-  return (
-    <NavigationThemeProvider value={navigationTheme}>
-      <Stack screenOptions={{ headerShown: false }} />
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-    </NavigationThemeProvider>
-  );
-}
+import { AppDataProvider } from '../data/AppDataProvider';
+import { colors } from '../theme';
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <I18nProvider>
-          <AuthProvider>
-            <ItemsProvider>
-              <Navigation />
-            </ItemsProvider>
-          </AuthProvider>
-        </I18nProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <AppDataProvider>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="index" options={{ title: 'Курстар' }} />
+        <Stack.Screen name="courses/[id]" options={{ title: 'Курс' }} />
+        <Stack.Screen name="certificates/index" options={{ title: 'Сертификаттар' }} />
+        <Stack.Screen name="certificates/[id]" options={{ title: 'Сертификат' }} />
+      </Stack>
+    </AppDataProvider>
   );
 }

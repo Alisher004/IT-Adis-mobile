@@ -1,3 +1,15 @@
+<<<<<<< HEAD
+import React from "react";
+import { Stack } from "expo-router";
+
+export default function RootLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+      }}
+    />
+=======
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -41,5 +53,6 @@ export default function RootLayout() {
         </I18nProvider>
       </ThemeProvider>
     </SafeAreaProvider>
+>>>>>>> ebfc35b (kfh)
   );
 }

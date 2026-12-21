@@ -27,7 +27,11 @@ export function Input({ label, error, style, onFocus, onBlur, ...rest }: Props) 
           setFocused(false);
           onBlur?.(event);
         }}
+<<<<<<< HEAD
+        style={[styles.input, rest.multiline && styles.multiline, { color: colors.text, backgroundColor: colors.surface, borderColor }, style]}
+=======
         style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor }, style]}
+>>>>>>> ebfc35b (kfh)
         {...rest}
       />
       {error ? (
@@ -48,4 +52,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.body.fontSize,
   },
+<<<<<<< HEAD
+  multiline: { paddingVertical: spacing.md, textAlignVertical: 'top' },
+=======
+>>>>>>> ebfc35b (kfh)
 });

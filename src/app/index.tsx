@@ -1,235 +1,94 @@
-import { Link } from "expo-router";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { router } from 'expo-router';
+import { Alert, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Card } from '../components/Card';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { useAppData } from '../data/AppDataProvider';
+import { canEnroll } from '../domain/enrollment';
+import { colors, radius, spacing } from '../theme';
 
-import { AppCard } from "@/components/layout/AppCard";
-import { AppScreen } from "@/components/layout/AppScreen";
+export default function CoursesScreen() {
+  const { ready, data, student, enroll } = useAppData();
 
-export default function HomeScreen() {
-  const isDark = useColorScheme() === "dark";
-  const { width } = useWindowDimensions();
-  const compact = width < 720;
+  if (!ready || !data) {
+    return <ActivityIndicator style={styles.loader} color={colors.accent} />;
+  }
+
+  async function onEnroll(courseId: string) {
+    const result = await enroll(courseId);
+    if (!result.ok) {
+      Alert.alert('Жазылуу мүмкүн эмес', result.reason);
+    }
+  }
 
   return (
-    <AppScreen>
-      <View style={[styles.hero, compact && styles.heroCompact]}>
-        <View style={styles.heroCopy}>
-          <Text style={[styles.eyebrow, { color: "#2563EB" }]}>
-            IT-ADIS LEARNING CENTER
-          </Text>
-          <Text
-            style={[
-              styles.heroTitle,
-              { color: isDark ? "#F8FAFC" : "#0F172A" },
-            ]}
-          >
-            Аймактык IT билим, реалдуу өнүгүү.
-          </Text>
-          <Text
-            style={[styles.heroText, { color: isDark ? "#94A3B8" : "#64748B" }]}
-          >
-            Курстар, мугалимдер, тапшырмалар жана окуу прогресси — бир мобилдик
-            жана веб платформада.
-          </Text>
+    <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.greeting}>Салам, {student.name}</Text>
 
-          <View style={styles.actions}>
-            <Link href={"/courses" as never} asChild>
-              <Pressable style={styles.primaryButton}>
-                <Text style={styles.primaryText}>Курстарды көрүү</Text>
-              </Pressable>
-            </Link>
-            <Link href="/auth/register" asChild>
-              <Pressable style={styles.primaryButton}>
-                <Text style={styles.primaryText}>Катталуу</Text>
-              </Pressable>
-            </Link>
-            <Link href="/auth/login" asChild>
+      {data.courses.map((course) => {
+        const check = canEnroll({ studentId: student.id, courseId: course.id, data });
+        const enrollment = data.enrollments.find(
+          (e) => e.studentId === student.id && e.courseId === course.id,
+        );
+        const certified = data.certificates.some(
+          (c) => c.studentId === student.id && c.courseId === course.id,
+        );
+
+        const status = certified
+          ? 'Сертификат алынды'
+          : enrollment?.status === 'active'
+            ? 'Учурда окуп жатасыз'
+            : check.ok
+              ? 'Жазылууга даяр'
+              : check.reason;
+
+        return (
+          <Card key={course.id} borderColor={enrollment?.status === 'active' ? colors.accent : undefined}>
+            <Text style={styles.courseTitle}>{course.title}</Text>
+            <Text style={styles.status}>{status}</Text>
+
+            <View style={styles.row}>
               <Pressable
-                style={StyleSheet.flatten([
-                  styles.secondaryButton,
-                  { borderColor: isDark ? "#334155" : "#CBD5E1" },
-                ])}
+                onPress={() => router.push(`/courses/${course.id}`)}
+                style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.7 }]}
               >
-                <Text
-                  style={[
-                    styles.secondaryText,
-                    { color: isDark ? "#F8FAFC" : "#2563EB" },
-                  ]}
-                >
-                  Кирүү
-                </Text>
+                <Text style={styles.linkText}>Ачуу</Text>
               </Pressable>
-            </Link>
-            <Link href={"/news" as never} asChild>
-              <Pressable style={styles.secondaryButton}>
-                <Text
-                  style={[
-                    styles.secondaryText,
-                    { color: isDark ? "#F8FAFC" : "#2563EB" },
-                  ]}
-                >
-                  Жаңылыктар
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
-        </View>
+              {check.ok && (
+                <View style={styles.enrollWrap}>
+                  <PrimaryButton title="Жазылуу" onPress={() => onEnroll(course.id)} />
+                </View>
+              )}
+            </View>
+          </Card>
+        );
+      })}
 
-        <View
-          style={[
-            styles.heroPanel,
-            { backgroundColor: isDark ? "#1E293B" : "#DBEAFE" },
-          ]}
-        >
-          <Text
-            style={[
-              styles.panelLabel,
-              { color: isDark ? "#93C5FD" : "#1D4ED8" },
-            ]}
-          >
-            Бүгүнкү окуу
-          </Text>
-          <Text
-            style={[
-              styles.panelTitle,
-              { color: isDark ? "#F8FAFC" : "#1E3A8A" },
-            ]}
-          >
-            Курс программасы жана прогресс
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <Text
-          style={[
-            styles.sectionTitle,
-            { color: isDark ? "#F8FAFC" : "#0F172A" },
-          ]}
-        >
-          IT-Adis платформасы
-        </Text>
-        <Text
-          style={[
-            styles.sectionSubtitle,
-            { color: isDark ? "#94A3B8" : "#64748B" },
-          ]}
-        >
-          Ар бир рол үчүн атайын кабинет
-        </Text>
-      </View>
-
-      <View style={styles.featureGrid}>
-        <AppCard>
-          <Text
-            style={[
-              styles.featureTitle,
-              { color: isDark ? "#F8FAFC" : "#0F172A" },
-            ]}
-          >
-            Студент
-          </Text>
-          <Text
-            style={[
-              styles.featureText,
-              { color: isDark ? "#94A3B8" : "#64748B" },
-            ]}
-          >
-            Курстар, сабактар, тапшырмалар жана баалар.
-          </Text>
-        </AppCard>
-        <AppCard>
-          <Text
-            style={[
-              styles.featureTitle,
-              { color: isDark ? "#F8FAFC" : "#0F172A" },
-            ]}
-          >
-            Мугалим
-          </Text>
-          <Text
-            style={[
-              styles.featureText,
-              { color: isDark ? "#94A3B8" : "#64748B" },
-            ]}
-          >
-            Студенттер, сабактар, текшерүү жана баа.
-          </Text>
-        </AppCard>
-        <AppCard>
-          <Text
-            style={[
-              styles.featureTitle,
-              { color: isDark ? "#F8FAFC" : "#0F172A" },
-            ]}
-          >
-            Админ
-          </Text>
-          <Text
-            style={[
-              styles.featureText,
-              { color: isDark ? "#94A3B8" : "#64748B" },
-            ]}
-          >
-            Колдонуучулар, курстар, төлөмдөр жана аналитика.
-          </Text>
-        </AppCard>
-      </View>
-    </AppScreen>
+      <Pressable
+        onPress={() => router.push('/certificates')}
+        style={({ pressed }) => [styles.certLink, pressed && { opacity: 0.8 }]}
+      >
+        <Text style={styles.certLinkText}>Менин сертификаттарым →</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 16,
-    minHeight: 280,
-  },
-  heroCompact: { flexDirection: "column" },
-  heroCopy: { flex: 1.25, justifyContent: "center", gap: 12 },
-  eyebrow: { fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
-  heroTitle: { maxWidth: 620, fontSize: 42, lineHeight: 48, fontWeight: "900" },
-  heroText: { maxWidth: 600, fontSize: 16, lineHeight: 24 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
-  primaryButton: {
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: "#2563EB",
-    paddingHorizontal: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryText: { color: "#FFFFFF", fontWeight: "800" },
-  secondaryButton: {
-    height: 48,
-    borderRadius: 12,
+  loader: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg, flexGrow: 1 },
+  greeting: { color: colors.text, fontSize: 22, fontWeight: '800', marginBottom: spacing.xs },
+  courseTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  status: { color: colors.textMuted, fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+  linkButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: radius.md,
     borderWidth: 1,
-    paddingHorizontal: 22,
-    alignItems: "center",
-    justifyContent: "center",
+    borderColor: colors.border,
   },
-  secondaryText: { fontWeight: "800" },
-  heroPanel: {
-    flex: 0.75,
-    minHeight: 220,
-    borderRadius: 20,
-    padding: 24,
-    justifyContent: "flex-end",
-    gap: 8,
-  },
-  panelLabel: { fontSize: 12, fontWeight: "800" },
-  panelTitle: { fontSize: 22, lineHeight: 28, fontWeight: "900" },
-  sectionHeader: { gap: 4, marginTop: 8 },
-  sectionTitle: { fontSize: 22, fontWeight: "900" },
-  sectionSubtitle: { fontSize: 14 },
-  featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  featureTitle: { fontSize: 17, fontWeight: "900" },
-  featureText: { marginTop: 8, color: "#64748B", lineHeight: 21 },
+  linkText: { color: colors.text, fontWeight: '700' },
+  enrollWrap: { flex: 1 },
+  certLink: { alignItems: 'center', paddingVertical: spacing.lg },
+  certLinkText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
 });

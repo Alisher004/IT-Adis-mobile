@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+import { getLocales } from 'expo-localization';
+=======
+>>>>>>> ebfc35b (kfh)
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { usePersistedChoice } from '../storage/usePersistedChoice';
@@ -14,7 +18,11 @@ type I18nValue = {
 const I18nContext = createContext<I18nValue | null>(null);
 
 /** Биринчи ачылышта түзмөктүн тили; орусча болбосо — кыргызча. */
+<<<<<<< HEAD
+const deviceLanguage = (): Language => (getLocales()[0]?.languageCode === 'ru' ? 'ru' : 'ky');
+=======
 const deviceLanguage = (): Language => 'ky';
+>>>>>>> ebfc35b (kfh)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage, ready] = usePersistedChoice('settings.language', languages, deviceLanguage());

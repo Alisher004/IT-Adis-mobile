@@ -1,13 +1,27 @@
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { colors, radius, spacing } from '../theme';
 
-import { useTheme } from '../theme/ThemeProvider';
-import { radius, spacing } from '../theme/tokens';
-
-export function Card({ style, ...rest }: ViewProps) {
-  const { colors } = useTheme();
-  return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]} {...rest} />;
+export function Card({
+  children,
+  style,
+  borderColor,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  borderColor?: string;
+}) {
+  return (
+    <View style={[styles.card, borderColor ? { borderColor } : null, style]}>{children}</View>
+  );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
 });
