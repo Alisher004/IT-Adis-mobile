@@ -11,5 +11,6 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: colors.bg },
       }}
     />
+    
   );
 }

@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 const DB_NAME = 'tests.db';
+
 const SCHEMA_VERSION = 1;
 
 const SCHEMA_V1 = `
