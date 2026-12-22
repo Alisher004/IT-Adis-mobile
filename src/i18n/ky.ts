@@ -37,6 +37,7 @@ export const ky = {
 
   'home.recent': 'Акыркы жазуулар',
   'common.add': 'Кошуу',
+<<<<<<< HEAD
   'tabs.homework': 'Үй тапшырма',
   'hw.title': 'Үй тапшырмалар',
   'hw.listTitle': 'Тапшырмалар тизмеси',
@@ -94,6 +95,8 @@ export const ky = {
   'auth.error': 'Почта же сыр сөз туура эмес',
   'auth.notConfigured': 'Supabase жөндөлгөн эмес. .env файлына EXPO_PUBLIC_SUPABASE_URL жана EXPO_PUBLIC_SUPABASE_ANON_KEY жазыңыз.',
   'auth.account': 'Аккаунт',
+=======
+>>>>>>> ebfc35b (kfh)
   'common.save': 'Сактоо',
   'common.cancel': 'Жокко чыгаруу',
   'common.close': 'Жабуу',

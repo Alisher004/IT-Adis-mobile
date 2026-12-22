@@ -5,6 +5,7 @@ export const brand = { blue: '#0D0CD3', green: '#44EA0D', white: '#FFFFFF' } as 
 /** Көк → жашыл. Үстүндөгү ак текст окулушу үчүн жашылы күңүрттөтүлгөн. */
 const gradient: readonly [string, string] = [brand.blue, '#14761C'];
 
+<<<<<<< HEAD
 export type StatusKey = 'assigned' | 'submitted' | 'reviewing' | 'accepted' | 'returned';
 export type StatusPalette = Record<StatusKey, { bg: string; fg: string }>;
 
@@ -23,6 +24,8 @@ const darkStatus: StatusPalette = {
   returned: { bg: '#4A1511', fg: '#FFB4AC' },
 };
 
+=======
+>>>>>>> ebfc35b (kfh)
 export const lightColors = {
   background: '#F4F6FC',
   surface: '#FFFFFF',
@@ -39,7 +42,10 @@ export const lightColors = {
   gradient,
   onGradient: '#FFFFFF',
   glow: 'rgba(13, 12, 211, 0.10)',
+<<<<<<< HEAD
   status: lightStatus,
+=======
+>>>>>>> ebfc35b (kfh)
 };
 
 export type Colors = typeof lightColors;
@@ -60,7 +66,10 @@ export const darkColors: Colors = {
   gradient,
   onGradient: '#FFFFFF',
   glow: 'rgba(13, 12, 211, 0.38)',
+<<<<<<< HEAD
   status: darkStatus,
+=======
+>>>>>>> ebfc35b (kfh)
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

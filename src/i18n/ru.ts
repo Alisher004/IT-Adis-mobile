@@ -39,6 +39,7 @@ export const ru: Dictionary = {
 
   'home.recent': 'Последние записи',
   'common.add': 'Добавить',
+<<<<<<< HEAD
   'tabs.homework': 'Домашка',
   'hw.title': 'Домашние задания',
   'hw.listTitle': 'Список заданий',
@@ -96,6 +97,8 @@ export const ru: Dictionary = {
   'auth.error': 'Неверная почта или пароль',
   'auth.notConfigured': 'Supabase не настроен. Укажите EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY в файле .env.',
   'auth.account': 'Аккаунт',
+=======
+>>>>>>> ebfc35b (kfh)
   'common.save': 'Сохранить',
   'common.cancel': 'Отмена',
   'common.close': 'Закрыть',
