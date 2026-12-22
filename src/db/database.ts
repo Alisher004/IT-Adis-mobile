@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 const DB_NAME = 'tests.db';
 
 const SCHEMA_VERSION = 1;
-
+ 
 const SCHEMA_V1 = `
 BEGIN;
 CREATE TABLE IF NOT EXISTS users (
