@@ -8,7 +8,8 @@ import { myFeedback, publishedFeedback, sendFeedback } from '../feedback/api';
 import type { FeedbackStatus, MyFeedback, PublicFeedback } from '../feedback/types';
 import { checkFeedback } from '../feedback/validation';
 import { spacing } from '../theme/tokens';
-
+'
+'
 const chipOf = { pending: 'reviewing', approved: 'accepted', rejected: 'returned' } as const;
 
 export default function FeedbackScreen() {
