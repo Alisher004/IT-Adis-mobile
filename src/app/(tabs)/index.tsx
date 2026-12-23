@@ -1,74 +1,95 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { BrandHeader, EmptyState, GradientCard, ListRow, Loader, QuickAction, Screen, Text } from '../../components';
-import { AddItemModal } from '../../data/AddItemModal';
-import { useItems } from '../../data/ItemsProvider';
+import { useAuth } from '../../auth/AuthProvider';
+import { Button, EmptyState, GradientCard, Loader, ProgressBar, QuickAction, Screen, ScreenHeader, Text } from '../../components';
 import { useI18n } from '../../i18n/I18nProvider';
+import { myRating } from '../../rating/api';
+import { formatPoints } from '../../rating/format';
+import type { MyRating } from '../../rating/types';
+import { myCourses } from '../../student/api';
+import { continueTarget, overallProgress } from '../../student/logic';
+import type { MyCourse } from '../../student/types';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 
+/** Студенттин башкы экраны: жалпы прогресс, улантуу, тез өтүүлөр. Бардык сандар серверден. */
 export default function HomeScreen() {
-  const { t, records } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
-  const { items } = useItems();
-  const [loading, setLoading] = useState(false);
-  const [formOpen, setFormOpen] = useState(false);
-  const onGradient = { color: colors.onGradient };
+  const { profile } = useAuth();
+  const [courses, setCourses] = useState<MyCourse[]>([]);
+  const [rating, setRating] = useState<MyRating | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  // Loader'ди көрсөтүү үчүн жасалма жүктөө.
-  useEffect(() => {
-    if (!loading) return;
-    const timer = setTimeout(() => setLoading(false), 1200);
-    return () => clearTimeout(timer);
-  }, [loading]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const [list, mine] = await Promise.all([myCourses(), myRating()]);
+      setCourses(list);
+      setRating(mine);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (profile?.role === 'student') void load();
+    }, [load, profile?.role]),
+  );
+
+  if (profile?.role === 'parent') return <Redirect href="/children" />;
+  if (profile && profile.role !== 'student') return <Screen>{null}</Screen>;
+
+  const first = (profile?.full_name ?? '').trim().split(/\s+/)[0];
+  const overall = overallProgress(courses);
+  const next = continueTarget(courses);
+  const on = colors.onGradient;
 
   return (
     <Screen>
-      <BrandHeader />
-      <Text variant="title" accessibilityRole="header">
-        {t('home.title')}
-      </Text>
-
-      <GradientCard>
-        <Text variant="label" style={onGradient}>
-          {t('home.total')}
-        </Text>
-        <Text variant="title" style={onGradient}>
-          {records(items.length)}
-        </Text>
-        <Text variant="caption" style={onGradient}>
-          {t('home.subtitle')}
-        </Text>
-      </GradientCard>
-
-      <View style={styles.actions}>
-        <QuickAction icon="add" label={t('common.add')} onPress={() => setFormOpen(true)} />
-        <QuickAction icon="list" label={t('tabs.list')} onPress={() => router.push('/list')} />
-        <QuickAction icon="refresh" label={t('home.refresh')} onPress={() => setLoading(true)} />
-        <QuickAction icon="settings" label={t('tabs.settings')} onPress={() => router.push('/settings')} />
-      </View>
-
-      <Text variant="heading">{t('home.recent')}</Text>
+      <ScreenHeader title={first ? `${t('home.hello')}, ${first}!` : t('home.hello')} align="start" />
       {loading ? (
         <Loader label={t('home.loading')} />
-      ) : items.length === 0 ? (
-        <EmptyState title={t('list.emptyTitle')} description={t('list.emptyText')} />
+      ) : failed ? (
+        <EmptyState title={t('hw.loadError')} actionTitle={t('hw.retry')} onAction={load} />
+      ) : courses.length === 0 ? (
+        <EmptyState icon="school" title={t('home.noCourses')} description={t('home.noCoursesText')} />
       ) : (
-        <View style={styles.rows}>
-          {items.slice(0, 3).map((item) => (
-            <ListRow key={item.id} title={'titleKey' in item ? t(item.titleKey) : item.title} />
-          ))}
-        </View>
+        <>
+          <GradientCard>
+            <Text variant="label" style={{ color: on }}>
+              {t('home.overall')}
+            </Text>
+            <Text variant="title" style={{ color: on, fontVariant: ['tabular-nums'] }}>{`${overall.percent}%`}</Text>
+            <Text style={{ color: on }}>{`${overall.done} / ${overall.total} ${t('home.lessonsDone')}`}</Text>
+            <ProgressBar value={overall.percent} label={t('home.overall')} />
+            <View style={styles.stats}>
+              <Text variant="label" style={{ color: on }}>{`${t('home.points')}: ${formatPoints(rating?.points ?? 0)}`}</Text>
+              <Text variant="label" style={{ color: on }}>{`${t('home.place')}: ${rating ? `#${rating.rank}` : '—'}`}</Text>
+            </View>
+          </GradientCard>
+          {next ? (
+            <Button title={`${t('home.continue')}: ${next.title}`} icon="play" onPress={() => router.push(`/lesson/${next.next_lesson}`)} />
+          ) : null}
+        </>
       )}
-
-      <AddItemModal visible={formOpen} onClose={() => setFormOpen(false)} />
+      <View style={styles.actions}>
+        <QuickAction icon="quiz" label={t('home.tests')} onPress={() => router.push('/tests')} />
+        <QuickAction icon="ribbon" label={t('home.achievements')} onPress={() => router.push('/achievements')} />
+        <QuickAction icon="homework" label={t('home.homework')} onPress={() => router.push('/homework')} />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  rows: { gap: spacing.sm },
+  stats: { flexDirection: 'row', justifyContent: 'space-between' },
+  actions: { flexDirection: 'row', gap: spacing.md },
 });

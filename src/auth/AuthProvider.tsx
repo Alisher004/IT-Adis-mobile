@@ -2,9 +2,9 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { Role } from '../homework/types';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { supabase, supabaseConfigured } from '../lib/supabase';
 
-type Profile = { id: string; full_name: string; role: Role };
+type Profile = { id: string; full_name: string; role: Role; is_admin: boolean };
 
 type AuthValue = {
   session: Session | null;
@@ -12,7 +12,10 @@ type AuthValue = {
   loading: boolean;
   configured: boolean;
   signIn: (email: string, password: string) => Promise<boolean>;
+  signUpParent: (name: string, email: string, password: string) => Promise<'ok' | 'confirm' | 'error'>;
   signOut: () => Promise<void>;
+  changePassword: (password: string) => Promise<boolean>;
+  changeName: (name: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -41,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     supabase
       .from('profiles')
-      .select('id, full_name, role')
+      .select('id, full_name, role, is_admin')
       .eq('id', userId)
       .single()
       .then(({ data }) => active && setProfile((data as Profile | null) ?? null));
@@ -55,13 +58,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       loading,
-      configured: isSupabaseConfigured,
+      configured: supabaseConfigured,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         return !error;
       },
+      // Роль серверде гана аныкталат: metadata'дан жалаң 'parent' кабыл алынат (handle_new_user).
+      signUpParent: async (name, email, password) => {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { full_name: name, role: 'parent' } },
+        });
+        if (error) return 'error';
+        return data.session ? 'ok' : 'confirm';
+      },
       signOut: async () => {
         await supabase.auth.signOut();
+      },
+      changeName: async (name) => {
+        const { data, error } = await supabase.rpc('update_my_name', { p_name: name });
+        if (error) return false;
+        setProfile((current) => (current ? { ...current, full_name: data as string } : current));
+        return true;
+      },
+      changePassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password });
+        return !error;
       },
     }),
     [session, profile, loading],

@@ -1,4 +1,4 @@
-export type Role = 'student' | 'teacher';
+export type Role = 'student' | 'teacher' | 'parent';
 export type SubmissionStatus = 'submitted' | 'reviewing' | 'accepted' | 'returned';
 
 export type Submission = {

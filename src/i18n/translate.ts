@@ -13,6 +13,11 @@ export function translate(language: Language, key: TranslationKey): string {
   return dictionaries[language][key];
 }
 
+/** «2-орунга чейин 55 упай калды» / «До 2-го места осталось 55 баллов». */
+export function formatGap(language: Language, place: number, points: string): string {
+  return language === 'ky' ? `${place}-орунга чейин ${points} упай калды` : `До ${place}-го места осталось ${points} баллов`;
+}
+
 /**
  * Сан менен колдонулган сөз. Орусчада үч форма бар, кыргызчада сандан кийин
  * сөз өзгөрбөйт. `Intl.PluralRules` бардык түзмөктө боло бербегендиктен кол менен.

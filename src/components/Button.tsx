@@ -8,7 +8,7 @@ import { Text } from './Text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'dangerSoft' | 'ghost';
   icon?: IconName;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -21,6 +21,7 @@ export function Button({ title, variant = 'primary', icon, loading = false, disa
     primary: { background: colors.gradient[0], foreground: colors.onGradient, border: 'transparent' },
     secondary: { background: colors.surface, foreground: colors.text, border: colors.borderStrong },
     danger: { background: colors.danger, foreground: colors.onDanger, border: colors.danger },
+    dangerSoft: { background: colors.status.returned.bg, foreground: colors.status.returned.fg, border: 'transparent' },
     ghost: { background: 'transparent', foreground: colors.primary, border: 'transparent' },
   }[variant];
 

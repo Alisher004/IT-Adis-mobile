@@ -3,13 +3,14 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { usePersistedChoice } from '../storage/usePersistedChoice';
 import type { TranslationKey } from './ky';
-import { formatRecords, languages, translate, type Language } from './translate';
+import { formatGap, formatRecords, languages, translate, type Language } from './translate';
 
 type I18nValue = {
   language: Language;
   setLanguage: (language: Language) => void;
   t: (key: TranslationKey) => string;
   records: (count: number) => string;
+  gap: (place: number, points: string) => string;
 };
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -26,6 +27,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLanguage,
       t: (key) => translate(language, key),
       records: (count) => formatRecords(language, count),
+      gap: (place, points) => formatGap(language, place, points),
     }),
     [language, setLanguage],
   );
