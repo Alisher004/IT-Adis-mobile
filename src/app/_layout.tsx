@@ -1,106 +1,70 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import * as Sentry from "@sentry/react-native";
-import { useColorScheme } from "react-native";
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
-import { AuthProvider } from "@/features/authentication/AuthProvider";
-import "@/features/notifications/notification-handler";
-import { installGlobalErrorHandlers } from "@/lib/logger";
-import { LanguageProvider } from "@/i18n/LanguageContext";
-import { I18nProvider } from "@/i18n/I18nProvider";
-import { ItemsProvider } from "@/data/ItemsProvider";
-import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { seedIfEmpty } from '../src/data/seed';
+import { colors, spacing } from '../src/theme';
 
-const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
-
-if (sentryDsn) {
-  Sentry.init({
-    dsn: sentryDsn,
-    enabled: !__DEV__,
-    environment:
-      process.env.EXPO_PUBLIC_APP_ENV ?? (__DEV__ ? "development" : "production"),
-    sendDefaultPii: false,
-    tracesSampleRate: 0,
-  });
-}
-
-SplashScreen.preventAutoHideAsync();
-
-function RootLayout() {
-  const colorScheme = useColorScheme();
+/** Корневой layout: базаны даярдайт, андан кийин аутентификация жана стек. */
+export default function RootLayout() {
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    installGlobalErrorHandlers();
+    seedIfEmpty()
+      .then(() => setReady(true))
+      .catch((e: unknown) => setError(String(e)));
   }, []);
 
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>Базаны ачуу катасы: {error}</Text>
+      </View>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
   return (
-    <I18nProvider>
-      <ItemsProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <ThemeProvider>
-              <NavigationThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-                <AnimatedSplashOverlay />
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="index" />
-                  <Stack.Screen name="explore" />
-                  <Stack.Screen name="courses" />
-                  <Stack.Screen name="news" />
-                  <Stack.Screen name="verify" />
-                  <Stack.Screen name="auth" />
-                  <Stack.Screen name="student" />
-                  <Stack.Screen name="teacher" />
-                  <Stack.Screen name="parent" />
-                  <Stack.Screen name="admin" />
-                </Stack>
-              </NavigationThemeProvider>
-            </ThemeProvider>
-          </AuthProvider>
-        </LanguageProvider>
-      </ItemsProvider>
-    </I18nProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <RootStack />
+      </AuthProvider>
+      <StatusBar style="dark" />
+    </SafeAreaProvider>
   );
 }
 
-export default Sentry.wrap(RootLayout);
-function Navigation() {
-  const { colors, isDark } = useTheme();
-  const baseTheme = isDark ? DarkTheme : DefaultTheme;
-  const navigationTheme = {
-    ...baseTheme,
-    colors: {
-      ...baseTheme.colors,
-      primary: colors.primary,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.text,
-      border: colors.border,
-    },
-  };
+/** Stack.Protected: кирбеген колдонуучуга login гана, кирген колдонуучуга калган экрандар. */
+function RootStack() {
+  const { user } = useAuth();
 
   return (
-    <NavigationThemeProvider value={navigationTheme}>
-      <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="explore" />
-        <Stack.Screen name="login" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="list" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="homework/[id]" />
-        <Stack.Screen name="courses" />
-        <Stack.Screen name="news" />
-        <Stack.Screen name="verify/[code]" />
-        <Stack.Screen name="auth" />
-        <Stack.Screen name="student" />
-        <Stack.Screen name="teacher" />
-        <Stack.Screen name="admin" />
-      </Stack>
-      <StatusBar style={isDark ? "light" : "dark"} />
-    </NavigationThemeProvider>
+    <Stack>
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="test/[id]" options={{ title: 'Тест' }} />
+        <Stack.Screen name="take/[attemptId]" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="result/[attemptId]" options={{ title: 'Натыйжа' }} />
+        <Stack.Screen name="editor" options={{ title: 'Тест редактору' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.bg },
+  error: { color: colors.danger, textAlign: 'center' },
+});
