@@ -5,14 +5,14 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radius, spacing, type StatusKey } from '../theme/tokens';
 import { Text } from './Text';
 
-export function StatusChip({ status }: { status: StatusKey }) {
+export function StatusChip({ status, label }: { status: StatusKey; label?: string }) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const { bg, fg } = colors.status[status];
   return (
     <View style={[styles.chip, { backgroundColor: bg }]}>
       <Text variant="label" style={[styles.text, { color: fg }]}>
-        {t(`status.${status}`)}
+        {label ?? t(`status.${status}`)}
       </Text>
     </View>
   );

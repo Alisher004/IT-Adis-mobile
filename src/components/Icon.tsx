@@ -14,7 +14,6 @@ const glyphs = {
   empty: 'file-tray-outline',
   refresh: 'refresh',
   item: 'document-text-outline',
-<<<<<<< HEAD
   back: 'arrow-back',
   moon: 'moon-outline',
   sun: 'sunny-outline',
@@ -24,8 +23,25 @@ const glyphs = {
   homework: 'school-outline',
   logout: 'log-out-outline',
   open: 'open-outline',
-=======
->>>>>>> ebfc35b (kfh)
+  pencil: 'pencil-outline',
+  globe: 'globe-outline',
+  contrast: 'contrast',
+  key: 'key-outline',
+  chevron: 'chevron-forward',
+  person: 'person-outline',
+  star: 'star',
+  starOutline: 'star-outline',
+  trophy: 'trophy',
+  chat: 'chatbubble-ellipses-outline',
+  shield: 'shield-checkmark-outline',
+  qr: 'qr-code-outline',
+  people: 'people-outline',
+  info: 'information-circle-outline',
+  check: 'checkmark-circle',
+  ribbon: 'ribbon',
+  lock: 'lock-closed-outline',
+  school: 'business-outline',
+  copy: 'copy-outline',
 } as const;
 
 export type IconName = keyof typeof glyphs;

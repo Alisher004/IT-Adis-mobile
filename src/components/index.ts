@@ -1,14 +1,15 @@
+export { Avatar } from './Avatar';
+export { SettingsRow } from './SettingsRow';
 export { BrandHeader } from './BrandHeader';
 export { GradientCard } from './GradientCard';
 export { ListRow } from './ListRow';
 export { QuickAction } from './QuickAction';
-<<<<<<< HEAD
 export { HomeworkCard } from './HomeworkCard';
 export { ScreenHeader } from './ScreenHeader';
 export { StatusChip } from './StatusChip';
 export { UploadTile } from './UploadTile';
-=======
->>>>>>> ebfc35b (kfh)
+export { RankRow } from './RankRow';
+export { StarRating } from './StarRating';
 export { Button } from './Button';
 export { Card } from './Card';
 export { EmptyState } from './EmptyState';
@@ -20,3 +21,5 @@ export { Modal } from './Modal';
 export { Screen } from './Screen';
 export { SegmentedControl } from './SegmentedControl';
 export { Text } from './Text';
+export { ProgressBar } from './ProgressBar';
+export { AchievementBadge } from './AchievementBadge';

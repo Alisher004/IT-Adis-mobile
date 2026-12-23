@@ -1,56 +1,13 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { AppState } from "react-native";
-import "react-native-url-polyfill/auto";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+import 'react-native-url-polyfill/auto';
 
-import {
-  isSupabaseConfigured,
-  supabaseEnvironment,
-} from "@/config/environment";
-import { logger } from "@/lib/logger";
-import { supabaseSessionStorage } from "@/lib/supabase-storage";
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-export { isSupabaseConfigured };
+export const supabaseConfigured = Boolean(url && anonKey);
 
-function createUnavailableClient(): SupabaseClient {
-  const unavailable = new Proxy(function unavailableOperation() {}, {
-    get: () => unavailable,
-    apply: () => {
-      throw new Error(
-        "Supabase is not configured. Set the public environment variables.",
-      );
-    },
-  });
-
-  return unavailable as unknown as SupabaseClient;
-}
-
-export const supabase: SupabaseClient = isSupabaseConfigured
-  ? createClient(
-      supabaseEnvironment.url!,
-      supabaseEnvironment.publishableKey!,
-      {
-        auth: {
-          storage: supabaseSessionStorage,
-          autoRefreshToken: true,
-          persistSession: true,
-          detectSessionInUrl: false,
-        },
-      },
-    )
-  : createUnavailableClient();
-
-if (!isSupabaseConfigured) {
-  logger.warn(
-    "Supabase is disabled until valid public environment values are set",
-  );
-}
-
-if (isSupabaseConfigured) {
-  AppState.addEventListener("change", (state) => {
-    if (state === "active") {
-      supabase.auth.startAutoRefresh();
-    } else {
-      supabase.auth.stopAutoRefresh();
-    }
-  });
-}
+// Жөндөлбөсө да колдонмо кулабайт: кирүү экраны эскертүү көрсөтөт.
+export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
+  auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+});
